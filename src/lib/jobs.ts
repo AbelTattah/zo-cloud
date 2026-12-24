@@ -31,7 +31,7 @@ function tail(text: string, max = 1500): string {
 async function ensureWorkspaceProject(ws: WorkspaceRow): Promise<string> {
   if (ws.coolify_project_uuid) return ws.coolify_project_uuid;
   const { createProject } = await import("./coolify");
-  const uuid = await createProject(`zo-${ws.slug}`, `Zo Cloud workspace: ${ws.name}`);
+  const uuid = await createProject(`zo-${ws.slug}`, `Zo Cloud workspace ${ws.slug}`);
   await query("UPDATE workspaces SET coolify_project_uuid = $2, updated_at = now() WHERE id = $1", [ws.id, uuid]);
   ws.coolify_project_uuid = uuid;
   return uuid;
