@@ -27,21 +27,59 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   }
   const referral = sp.referral || sp.ref || undefined;
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#061025] px-4 py-12 text-[#f4f7ff]">
-      <div className="pointer-events-none absolute inset-0 dots opacity-30" />
-      <div className="pointer-events-none absolute -top-32 left-[-10%] h-[420px] w-[420px] rounded-full bg-[#ff6922]/20 blur-[130px]" />
-      <div className="relative z-10 w-full max-w-[440px]">
-        <div className="mb-6 flex justify-center">
-          <Link href="/">
-            <Logo size={30} />
-          </Link>
+    <div className="grid min-h-screen bg-white lg:grid-cols-[0.95fr_1.05fr]">
+      <aside className="auth-side hidden flex-col justify-between p-10 lg:flex xl:p-14">
+        <Link href="/" aria-label="Tattah Cloud home" className="self-start">
+          <Logo variant="on-dark" className="h-12 w-auto" />
+        </Link>
+        <div>
+          <span className="hero-tag">7-day free trial</span>
+          <h2 className="mt-5 font-display text-[40px] font-bold leading-[1.06] tracking-[-0.03em] text-white">
+            Your app online
+            <br />
+            <span className="text-[#ff7a3d]">before lunch.</span>
+          </h2>
+          <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-white/70">
+            Connect a GitHub repo, pick a branch and Tattah Cloud builds, deploys and serves it over HTTPS. Upgrade when you are ready — no card for the trial.
+          </p>
+          <ul className="mt-7 space-y-2 text-[13.5px] text-white/75">
+            <li className="flex items-center gap-3">
+              <span className="h-1.5 w-1.5 bg-[#ff6922]" /> 1 app · 512 MB RAM during the trial
+            </li>
+            <li className="flex items-center gap-3">
+              <span className="h-1.5 w-1.5 bg-[#ff6922]" /> Starter from GHS 49 a month
+            </li>
+            <li className="flex items-center gap-3">
+              <span className="h-1.5 w-1.5 bg-[#ff6922]" /> Refer a friend, get GHS 50 credit
+            </li>
+          </ul>
         </div>
-        <div className="card p-6 sm:p-7">
-          <h1 className="text-[22px] font-bold tracking-tight">Create your account</h1>
-          <p className="mb-5 mt-1 text-[13.5px] text-[#94a3bd]">Start with a 7-day free trial. No card needed.</p>
-          <SignupForm githubConfigured={Boolean(gh)} referral={referral} invite={inviteValid ? sp.invite : undefined} email={inviteEmail} />
+        <div className="flex gap-6 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-white/40">
+          <span>Accra, Ghana</span>
+          <span>024 825 2770</span>
         </div>
-      </div>
+      </aside>
+
+      <main className="flex items-center justify-center px-5 py-12 sm:px-8">
+        <div className="w-full max-w-[420px]">
+          <div className="mb-8 flex lg:hidden">
+            <Link href="/" aria-label="Tattah Cloud home">
+              <Logo className="h-10 w-auto" />
+            </Link>
+          </div>
+          <div className="eyebrow">Create your account</div>
+          <h1 className="mt-2 font-display text-[32px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">Start building on Tattah Cloud</h1>
+          <p className="mt-2 text-[14px] text-[#5d657a]">Start with a 7-day free trial. No card needed.</p>
+          <div className="card mt-7 p-6 sm:p-7">
+            <SignupForm githubConfigured={Boolean(gh)} referral={referral} invite={inviteValid ? sp.invite : undefined} email={inviteEmail} />
+          </div>
+          <p className="mt-5 text-center text-[12.5px] text-[#5d657a]">
+            <Link href="/" className="link">
+              ← Back to tattahtech.com
+            </Link>
+          </p>
+        </div>
+      </main>
     </div>
   );
 }

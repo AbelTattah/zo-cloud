@@ -8,7 +8,7 @@ export interface GithubUser {
 }
 
 function ghHeaders(token: string) {
-  return { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "zo-cloud" };
+  return { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "tattah-cloud" };
 }
 
 export async function exchangeGithubCode(input: { clientId: string; clientSecret: string; code: string; redirectUri: string }): Promise<string> {

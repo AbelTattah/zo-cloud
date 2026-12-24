@@ -50,11 +50,11 @@ export default async function AdminPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#061025] text-[#f4f7ff]">
-      <header className="border-b border-white/10">
+    <div className="min-h-screen bg-[#f4f5f8] text-[#0c1530]">
+      <header className="border-b border-[#dfe2ea] bg-white">
         <div className="container-x flex items-center justify-between py-4">
           <Link href="/">
-            <Logo />
+            <Logo className="h-10 w-auto" />
           </Link>
           <div className="flex items-center gap-2">
             <span className="badge badge-orange">Admin</span>
@@ -66,68 +66,68 @@ export default async function AdminPage() {
       </header>
       <main className="container-x max-w-[1100px] space-y-7 py-8">
         <div>
-          <h1 className="text-[26px] font-bold tracking-tight">Platform admin</h1>
-          <p className="mt-1 text-[13.5px] text-[#94a3bd]">Settings saved here override environment variables. Secrets are encrypted at rest.</p>
+          <h1 className="font-display text-[28px] font-bold tracking-[-0.025em] text-[#07080c]">Platform admin</h1>
+          <p className="mt-1 text-[13.5px] text-[#5d657a]">Settings saved here override environment variables. Secrets are encrypted at rest.</p>
         </div>
 
         <section className="card space-y-4">
-          <h2 className="text-[17px] font-semibold">Integration URLs</h2>
+          <h2 className="font-display text-[18px] font-bold text-[#07080c]">Integration URLs</h2>
           <div className="grid gap-4 lg:grid-cols-3">
             <CopyField label="Paystack webhook URL" value={`${base}/api/webhooks/paystack`} />
             <CopyField label="GitHub OAuth callback URL" value={`${base}/api/auth/github/callback`} />
             <CopyField label="Public status page" value={`${base}/status`} mono={false} />
           </div>
-          <p className="text-[12.5px] leading-relaxed text-[#7f90ae]">
-            Point your Paystack account webhook at the webhook URL above. Events that don&apos;t belong to Zo Cloud plans are relayed byte-for-byte (with the original signature) to the relay URL in the settings below, so the existing FlyerPro AI webhook keeps working.
+          <p className="text-[12.5px] leading-relaxed text-[#5d657a]">
+            Point your Paystack account webhook at the webhook URL above. Events that don&apos;t belong to Tattah Cloud plans are relayed byte-for-byte (with the original signature) to the relay URL in the settings below, so the existing FlyerPro AI webhook keeps working.
           </p>
         </section>
 
         <section className="card space-y-4">
-          <h2 className="text-[17px] font-semibold">Settings</h2>
+          <h2 className="font-display text-[18px] font-bold text-[#07080c]">Settings</h2>
           <AdminSettingsForm initial={initial} />
         </section>
 
         <section className="card space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-[17px] font-semibold">Reconciler</h2>
-              <p className="mt-1 text-[13px] text-[#94a3bd]">Runs automatically every minute: trial expiry, grace periods, renewal reminders, suspensions and dedicated node sync.</p>
+              <h2 className="font-display text-[18px] font-bold text-[#07080c]">Reconciler</h2>
+              <p className="mt-1 text-[13px] text-[#5d657a]">Runs automatically every minute: trial expiry, grace periods, renewal reminders, suspensions and dedicated node sync.</p>
             </div>
             <ActionButton href="/api/admin/reconcile" label="Run reconciler now" pendingLabel="Running…" className="btn btn-sm" />
           </div>
         </section>
 
         <section className="card space-y-3">
-          <h2 className="text-[17px] font-semibold">Workspaces</h2>
-          <div className="overflow-x-auto rounded-xl border border-white/10">
+          <h2 className="font-display text-[18px] font-bold text-[#07080c]">Workspaces</h2>
+          <div className="overflow-x-auto border border-[#dfe2ea]">
             <table className="w-full text-left text-[13px]">
-              <thead className="bg-white/[0.03] text-[12px] uppercase tracking-wider text-[#7f90ae]">
+              <thead className="table-head">
                 <tr>
-                  <th className="px-3 py-2.5 font-medium">Workspace</th>
-                  <th className="px-3 py-2.5 font-medium">Plan</th>
-                  <th className="px-3 py-2.5 font-medium">Status</th>
-                  <th className="px-3 py-2.5 font-medium">Apps</th>
-                  <th className="px-3 py-2.5 font-medium">Created</th>
+                  <th className="px-3 py-2.5 font-semibold">Workspace</th>
+                  <th className="px-3 py-2.5 font-semibold">Plan</th>
+                  <th className="px-3 py-2.5 font-semibold">Status</th>
+                  <th className="px-3 py-2.5 font-semibold">Apps</th>
+                  <th className="px-3 py-2.5 font-semibold">Created</th>
                 </tr>
               </thead>
               <tbody>
                 {workspaces.map((w) => (
-                  <tr key={w.id} className="border-t border-white/10">
+                  <tr key={w.id} className="table-row">
                     <td className="px-3 py-2.5">
-                      <div className="font-medium text-[#dbe6fb]">{w.name}</div>
-                      <div className="mono text-[11.5px] text-[#7f90ae]">{w.slug}</div>
+                      <div className="font-semibold text-[#07080c]">{w.name}</div>
+                      <div className="mono text-[11.5px] text-[#5d657a]">{w.slug}</div>
                     </td>
-                    <td className="px-3 py-2.5 text-[#a9b6d0]">{w.plan_code}</td>
+                    <td className="px-3 py-2.5 text-[#5d657a]">{w.plan_code}</td>
                     <td className="px-3 py-2.5">
                       <span className={w.subscription_status === "active" ? "badge badge-green" : w.subscription_status === "trialing" ? "badge badge-orange" : w.subscription_status === "past_due" || w.subscription_status === "suspended" ? "badge badge-red" : "badge"}>{w.subscription_status}</span>
                     </td>
-                    <td className="px-3 py-2.5 text-[#a9b6d0]">{w.apps}</td>
-                    <td className="px-3 py-2.5 text-[#a9b6d0]">{fmtDateTime(w.created_at)}</td>
+                    <td className="px-3 py-2.5 text-[#5d657a]">{w.apps}</td>
+                    <td className="px-3 py-2.5 text-[#5d657a]">{fmtDateTime(w.created_at)}</td>
                   </tr>
                 ))}
                 {workspaces.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-3 py-4 text-[#94a3bd]">No workspaces yet.</td>
+                    <td colSpan={5} className="px-3 py-4 text-[#5d657a]">No workspaces yet.</td>
                   </tr>
                 )}
               </tbody>
@@ -137,20 +137,20 @@ export default async function AdminPage() {
 
         <div className="grid gap-5 lg:grid-cols-2">
           <section className="card space-y-3">
-            <h2 className="text-[17px] font-semibold">Recent payments</h2>
+            <h2 className="font-display text-[18px] font-bold text-[#07080c]">Recent payments</h2>
             {payments.length === 0 ? (
-              <p className="text-[13px] text-[#94a3bd]">No payments yet.</p>
+              <p className="text-[13px] text-[#5d657a]">No payments yet.</p>
             ) : (
               <div className="space-y-2">
                 {payments.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2 text-[12.5px]">
+                  <div key={p.id} className="flex items-center justify-between gap-2 border border-[#dfe2ea] bg-[#f8f9fb] px-3 py-2 text-[12.5px]">
                     <div className="min-w-0">
-                      <div className="truncate font-medium text-[#dbe6fb]">{p.plan_code} · {p.billing_cycle} · {p.mode}</div>
-                      <div className="mono truncate text-[11.5px] text-[#7f90ae]">{p.reference}</div>
+                      <div className="truncate font-semibold text-[#07080c]">{p.plan_code} · {p.billing_cycle} · {p.mode}</div>
+                      <div className="mono truncate text-[11.5px] text-[#5d657a]">{p.reference}</div>
                     </div>
                     <div className="text-right">
-                      <div className="font-medium">{fmtGhs(p.amount_pesewas)}</div>
-                      <div className={p.status === "success" ? "text-[#34d399]" : "text-[#fbbf24]"}>{p.status}</div>
+                      <div className="font-semibold text-[#07080c]">{fmtGhs(p.amount_pesewas)}</div>
+                      <div className={p.status === "success" ? "text-[#0b6b4f]" : "text-[#b45309]"}>{p.status}</div>
                     </div>
                   </div>
                 ))}
@@ -159,19 +159,19 @@ export default async function AdminPage() {
           </section>
 
           <section className="card space-y-3">
-            <h2 className="text-[17px] font-semibold">Recent jobs</h2>
+            <h2 className="font-display text-[18px] font-bold text-[#07080c]">Recent jobs</h2>
             {jobs.length === 0 ? (
-              <p className="text-[13px] text-[#94a3bd]">No jobs yet.</p>
+              <p className="text-[13px] text-[#5d657a]">No jobs yet.</p>
             ) : (
               <div className="space-y-2">
                 {jobs.map((j, i) => (
-                  <div key={i} className="rounded-xl border border-white/10 px-3 py-2 text-[12.5px]">
+                  <div key={i} className="border border-[#dfe2ea] bg-[#f8f9fb] px-3 py-2 text-[12.5px]">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="mono text-[#dbe6fb]">{j.kind}</span>
+                      <span className="mono text-[#0c1530]">{j.kind}</span>
                       <span className={j.status === "done" || j.status === "completed" ? "badge badge-green" : j.status === "failed" ? "badge badge-red" : "badge badge-amber"}>{j.status}</span>
                     </div>
-                    {j.last_error && <div className="mt-1 line-clamp-2 text-[11.5px] text-[#fca5a5]">{j.last_error}</div>}
-                    <div className="mt-1 text-[11.5px] text-[#7f90ae]">{fmtDateTime(j.created_at)} · attempts {j.attempts}</div>
+                    {j.last_error && <div className="mt-1 line-clamp-2 text-[11.5px] text-[#b91c1c]">{j.last_error}</div>}
+                    <div className="mt-1 text-[11.5px] text-[#5d657a]">{fmtDateTime(j.created_at)} · attempts {j.attempts}</div>
                   </div>
                 ))}
               </div>

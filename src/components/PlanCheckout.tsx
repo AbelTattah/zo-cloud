@@ -41,23 +41,23 @@ export function PlanCheckout({ plans, canManage }: { plans: CheckoutPlan[]; canM
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
+        <div className="inline-flex border border-[#cfd4e0] bg-white p-1">
           <button
             type="button"
             onClick={() => setCycle("monthly")}
-            className={`rounded-lg px-4 py-1.5 text-[13px] font-medium ${cycle === "monthly" ? "bg-[#ff6922] text-[#180a03]" : "text-[#a9b6d0]"}`}
+            className={`px-4 py-2 text-[13px] ${cycle === "monthly" ? "bg-[#ff6922] font-semibold text-[#07080c]" : "font-medium text-[#3f4760] hover:text-[#07080c]"}`}
           >
             Monthly
           </button>
           <button
             type="button"
             onClick={() => setCycle("annual")}
-            className={`rounded-lg px-4 py-1.5 text-[13px] font-medium ${cycle === "annual" ? "bg-[#ff6922] text-[#180a03]" : "text-[#a9b6d0]"}`}
+            className={`px-4 py-2 text-[13px] ${cycle === "annual" ? "bg-[#ff6922] font-semibold text-[#07080c]" : "font-medium text-[#3f4760] hover:text-[#07080c]"}`}
           >
             Annual · 2 months free
           </button>
         </div>
-        <div className="text-[12px] text-[#7f90ae]">Card = automatic renewal · MoMo = monthly renewal link</div>
+        <div className="text-[12px] text-[#5d657a]">Card = automatic renewal · MoMo = monthly renewal link</div>
       </div>
 
       {err && <div className="error-box">{err}</div>}
@@ -66,19 +66,22 @@ export function PlanCheckout({ plans, canManage }: { plans: CheckoutPlan[]; canM
         {plans.map((p) => {
           const price = cycle === "annual" ? p.annualGhs : p.priceGhs;
           return (
-            <div key={p.code} className={`card flex flex-col ${p.current ? "border-[#ff6922]/60 bg-[#ff6922]/[0.06]" : ""}`}>
-              <div className="flex items-center justify-between">
-                <div className="text-[15px] font-semibold text-[#ffb38a]">{p.name}</div>
+            <div key={p.code} className={`card flex flex-col ${p.current ? "border-[#ff6922] shadow-[inset_0_0_0_1px_#ff6922]" : ""}`}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-display text-[16px] font-bold text-[#07080c]">
+                  {p.current && <span className="h-2 w-2 shrink-0 bg-[#ff6922]" />}
+                  {p.name}
+                </div>
                 {p.current && <span className="badge badge-orange">Current plan</span>}
               </div>
-              <div className="mt-3 flex items-end gap-1.5">
-                <span className="text-[32px] font-extrabold leading-none tracking-tight">₵{price}</span>
-                <span className="pb-1 text-[12.5px] text-[#8394b3]">/ {cycle === "annual" ? "year" : "month"}</span>
+              <div className="mt-4 flex items-end gap-1.5">
+                <span className="font-display text-[32px] font-bold leading-none tracking-tight text-[#07080c]">₵{price}</span>
+                <span className="pb-1 text-[12.5px] text-[#5d657a]">/ {cycle === "annual" ? "year" : "month"}</span>
               </div>
               <ul className="mt-4 flex-1 space-y-2">
                 {p.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-[13px] text-[#d6e0f5]">
-                    <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff6922]" />
+                  <li key={f} className="flex items-start gap-2 text-[13px] text-[#3f4760]">
+                    <span className="mt-[5px] h-1.5 w-1.5 shrink-0 bg-[#ff6922]" />
                     {f}
                   </li>
                 ))}
@@ -93,13 +96,13 @@ export function PlanCheckout({ plans, canManage }: { plans: CheckoutPlan[]; canM
                   </button>
                 </div>
               ) : (
-                <p className="mt-5 text-[12.5px] text-[#7f90ae]">Only the workspace owner can change plans.</p>
+                <p className="mt-5 text-[12.5px] text-[#5d657a]">Only the workspace owner can change plans.</p>
               )}
             </div>
           );
         })}
       </div>
-      <p className="text-[12.5px] text-[#7f90ae]">
+      <p className="text-[12.5px] text-[#5d657a]">
         Upgrades apply immediately. Downgrades take effect at the end of your current period. Annual plans are billed once for 12 months (2 months free).
       </p>
     </div>

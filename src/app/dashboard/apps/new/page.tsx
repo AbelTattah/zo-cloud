@@ -36,8 +36,8 @@ export default async function NewAppPage() {
         <Link href="/dashboard" className="link text-[13px]">
           ← Back to apps
         </Link>
-        <h2 className="mt-2 text-[22px] font-bold tracking-tight">New app</h2>
-        <p className="mt-1 text-[14px] text-[#94a3bd]">
+        <h2 className="mt-2 font-display text-[26px] font-bold tracking-[-0.025em] text-[#07080c]">New app</h2>
+        <p className="mt-1 text-[14px] text-[#5d657a]">
           We create the app in Coolify, build it and give you a live HTTPS URL. {plan.name} plan: {count}/{plan.apps} apps used.
         </p>
       </div>
@@ -61,7 +61,7 @@ export default async function NewAppPage() {
       )}
 
       {canManage && usable && !user.github_token && (
-        <p className="text-[13px] text-[#94a3bd]">
+        <p className="text-[13px] text-[#5d657a]">
           Tip:{" "}
           <Link href="/dashboard/settings" className="link">
             connect your GitHub account

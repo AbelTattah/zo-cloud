@@ -31,7 +31,7 @@ function tail(text: string, max = 1500): string {
 async function ensureWorkspaceProject(ws: WorkspaceRow): Promise<string> {
   if (ws.coolify_project_uuid) return ws.coolify_project_uuid;
   const { createProject } = await import("./coolify");
-  const uuid = await createProject(`zo-${ws.slug}`, `Zo Cloud workspace ${ws.slug}`);
+  const uuid = await createProject(`tattah-${ws.slug}`, `Tattah Cloud workspace ${ws.slug}`);
   await query("UPDATE workspaces SET coolify_project_uuid = $2, updated_at = now() WHERE id = $1", [ws.id, uuid]);
   ws.coolify_project_uuid = uuid;
   return uuid;
@@ -306,17 +306,17 @@ async function handleSendReceipt(payload: Record<string, unknown>): Promise<void
   const planName = PLANS[ws.plan_code]?.name ?? ws.plan_code;
   const amount = (payment.amount_pesewas / 100).toFixed(2);
   const end = ws.current_period_end ? new Date(ws.current_period_end).toDateString() : "";
-  const subject = `Zo Cloud receipt — ${planName} (GHS ${amount})`;
+  const subject = `Tattah Cloud receipt — ${planName} (GHS ${amount})`;
   const text = [
     `Hi ${user.name || user.email.split("@")[0]},`,
     "",
-    `We received GHS ${amount} for Zo Cloud ${planName} (${payment.billing_cycle}, ${payment.mode === "card" ? "auto-renewing card" : "manual monthly"}).`,
+    `We received GHS ${amount} for Tattah Cloud ${planName} (${payment.billing_cycle}, ${payment.mode === "card" ? "auto-renewing card" : "manual monthly"}).`,
     `Your workspace "${ws.name}" is active${end ? ` until ${end}` : ""}.`,
     "",
     `Dashboard: ${base}/dashboard`,
     `Reference: ${reference}`,
     "",
-    "Thank you for building with Zo Cloud.",
+    "Thank you for building with Tattah Cloud.",
   ].join("\n");
   await sendMail(user.email, subject, text);
 }
@@ -332,31 +332,31 @@ async function handleBillingNotice(payload: Record<string, unknown>): Promise<vo
   const planName = PLANS[ws.plan_code]?.name ?? ws.plan_code;
   const billingUrl = `${base}/dashboard/billing`;
   const dateStr = (v: string | null) => (v ? new Date(v).toDateString() : "");
-  let subject = "Zo Cloud update";
+  let subject = "Tattah Cloud update";
   let text = "";
   switch (kind) {
     case "trial_started":
-      subject = "Your Zo Cloud trial is live";
-      text = `Hi ${user.name || "there"},\n\nYour 7-day Zo Cloud trial for "${ws.name}" has started and ends on ${dateStr(ws.trial_ends_at)}.\n\nAdd a plan any time: ${billingUrl}`;
+      subject = "Your Tattah Cloud trial is live";
+      text = `Hi ${user.name || "there"},\n\nYour 7-day Tattah Cloud trial for "${ws.name}" has started and ends on ${dateStr(ws.trial_ends_at)}.\n\nAdd a plan any time: ${billingUrl}`;
       break;
     case "trial_ended":
-      subject = "Your Zo Cloud trial has ended";
+      subject = "Your Tattah Cloud trial has ended";
       text = `Hi ${user.name || "there"},\n\nYour trial for "${ws.name}" ended on ${dateStr(ws.trial_ends_at)}. You have a 5-day grace period (until ${dateStr(ws.grace_until)}) before apps are paused.\n\nPick a plan to keep everything running: ${billingUrl}`;
       break;
     case "renewal_reminder":
-      subject = `Zo Cloud ${planName} renews on ${dateStr(ws.current_period_end)}`;
+      subject = `Tattah Cloud ${planName} renews on ${dateStr(ws.current_period_end)}`;
       text = `Hi ${user.name || "there"},\n\nYour manual ${planName} subscription for "${ws.name}" is due on ${dateStr(ws.current_period_end)}.\n\nPay the monthly link here: ${billingUrl}`;
       break;
     case "payment_failed":
-      subject = "Zo Cloud payment due — 5 days grace";
+      subject = "Tattah Cloud payment due — 5 days grace";
       text = `Hi ${user.name || "there"},\n\nWe haven't received the renewal payment for "${ws.name}". Your apps stay online during a 5-day grace period until ${dateStr(ws.grace_until)}.\n\nPay here to avoid suspension: ${billingUrl}`;
       break;
     case "suspended":
-      subject = "Zo Cloud workspace suspended";
+      subject = "Tattah Cloud workspace suspended";
       text = `Hi ${user.name || "there"},\n\n"${ws.name}" has been suspended because payment wasn't received. Your data is kept for 30 days.\n\nPay to bring it back instantly: ${billingUrl}`;
       break;
     case "canceled":
-      subject = "Zo Cloud subscription ended";
+      subject = "Tattah Cloud subscription ended";
       text = `Hi ${user.name || "there"},\n\nYour subscription for "${ws.name}" has ended. Your data is kept for 30 days — pick a plan any time to restore it: ${billingUrl}`;
       break;
     default:
@@ -389,7 +389,7 @@ export async function runJob(job: JobRow): Promise<void> {
     case "send_billing_notice":
       return handleBillingNotice(payload);
     case "send_email":
-      await sendMail(String(payload.to ?? ""), String(payload.subject ?? "Zo Cloud"), String(payload.text ?? ""));
+      await sendMail(String(payload.to ?? ""), String(payload.subject ?? "Tattah Cloud"), String(payload.text ?? ""));
       return;
     default:
       console.warn(`unknown job kind: ${job.kind}`);

@@ -62,7 +62,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <div className="min-h-screen bg-[#061025] text-[#f4f7ff]">
+    <div className="min-h-screen bg-[#f4f5f8] text-[#0c1530]">
       <SideNav
         user={{ name: user.name, email: user.email }}
         workspaces={workspaces.map((w) => ({ id: w.id, name: w.name }))}
@@ -70,11 +70,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
         isAdmin={user.is_admin}
       />
       <div className="lg:pl-64">
-        <main className="container-x max-w-[1180px] py-7">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <main className="container-x py-8">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-3 border-b border-[#dfe2ea] pb-5">
             <div>
-              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#ff8754]">{workspaceStatusLabel(workspace)} · {plan.name}</div>
-              <h1 className="text-[24px] font-bold tracking-tight">{workspace.name}</h1>
+              <div className="eyebrow">
+                {workspaceStatusLabel(workspace)} · {plan.name}
+              </div>
+              <h1 className="mt-2 font-display text-[28px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">{workspace.name}</h1>
             </div>
             {role !== "owner" && <span className="badge">{role}</span>}
           </div>

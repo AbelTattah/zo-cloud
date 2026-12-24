@@ -60,7 +60,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
         </Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h2 className="text-[24px] font-bold tracking-tight">{app.name}</h2>
+            <h2 className="font-display text-[26px] font-bold tracking-[-0.025em] text-[#07080c]">{app.name}</h2>
             <span className={badge.cls}>{badge.label}</span>
           </div>
           {canManage && (
@@ -84,7 +84,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
             </div>
           )}
         </div>
-        <p className="mt-1 text-[13px] text-[#8394b3]">
+        <p className="mt-1 text-[13px] text-[#5d657a]">
           {app.repo_url.replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\.git$/, "")} · branch {app.branch} · {app.build_pack} · port {app.port}
         </p>
       </div>
@@ -113,38 +113,38 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="card card-tight">
-          <div className="text-[12px] uppercase tracking-wider text-[#7f90ae]">Resources</div>
-          <div className="mt-1 text-[15px] font-semibold">{plan.memoryMb} MB RAM · {plan.cpus} vCPU</div>
-          <div className="mt-1 text-[12px] text-[#8394b3]">Limits from your {plan.name} plan</div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Resources</div>
+          <div className="mt-1 font-display text-[15px] font-bold text-[#07080c]">{plan.memoryMb} MB RAM · {plan.cpus} vCPU</div>
+          <div className="mt-1 text-[12px] text-[#5d657a]">Limits from your {plan.name} plan</div>
         </div>
         <div className="card card-tight">
-          <div className="text-[12px] uppercase tracking-wider text-[#7f90ae]">Repository</div>
-          <div className="mono mt-1 truncate text-[13px] text-[#dbe6fb]">{app.repo_url.replace(/^https?:\/\//, "")}</div>
-          <div className="mt-1 text-[12px] text-[#8394b3]">branch {app.branch}</div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Repository</div>
+          <div className="mono mt-1 truncate text-[13px] text-[#0c1530]">{app.repo_url.replace(/^https?:\/\//, "")}</div>
+          <div className="mt-1 text-[12px] text-[#5d657a]">branch {app.branch}</div>
         </div>
         <div className="card card-tight">
-          <div className="text-[12px] uppercase tracking-wider text-[#7f90ae]">Deployment</div>
-          <div className="mt-1 text-[13px] font-medium">{app.last_deployment_status || "—"}</div>
-          <div className="mt-1 text-[12px] text-[#8394b3]">Updated {new Date(app.updated_at).toLocaleString()}</div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Deployment</div>
+          <div className="mt-1 text-[13px] font-semibold text-[#07080c]">{app.last_deployment_status || "—"}</div>
+          <div className="mt-1 text-[12px] text-[#5d657a]">Updated {new Date(app.updated_at).toLocaleString()}</div>
         </div>
       </div>
 
       <section className="card space-y-4">
         <div>
-          <h3 className="text-[16px] font-semibold">Environment variables</h3>
-          <p className="mt-1 text-[13px] text-[#94a3bd]">Secrets are injected into the container at build or runtime.</p>
+          <h3 className="font-display text-[17px] font-bold text-[#07080c]">Environment variables</h3>
+          <p className="mt-1 text-[13px] text-[#5d657a]">Secrets are injected into the container at build or runtime.</p>
         </div>
         {canManage ? (
           <EnvManager appId={app.id} envs={envs.map((e) => ({ key: e.key, value: e.value, buildTime: e.is_build }))} />
         ) : (
-          <p className="text-[13px] text-[#94a3bd]">Only owners and admins can view or edit environment variables.</p>
+          <p className="text-[13px] text-[#5d657a]">Only owners and admins can view or edit environment variables.</p>
         )}
       </section>
 
       <section className="card space-y-4">
         <div>
-          <h3 className="text-[16px] font-semibold">Custom domains</h3>
-          <p className="mt-1 text-[13px] text-[#94a3bd]">
+          <h3 className="font-display text-[17px] font-bold text-[#07080c]">Custom domains</h3>
+          <p className="mt-1 text-[13px] text-[#5d657a]">
             {plan.customDomains === 0 ? "Custom domains start on the Starter plan." : `${app.custom_domains.length} of ${plan.customDomains} custom domain${plan.customDomains === 1 ? "" : "s"} used on ${plan.name}.`}
           </p>
         </div>
@@ -161,15 +161,15 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
             <DomainManager appId={app.id} domains={app.custom_domains} baseDomain={baseDomain} />
           )
         ) : (
-          <p className="text-[13px] text-[#94a3bd]">{app.custom_domains.length ? app.custom_domains.join(", ") : "No custom domains."}</p>
+          <p className="text-[13px] text-[#5d657a]">{app.custom_domains.length ? app.custom_domains.join(", ") : "No custom domains."}</p>
         )}
       </section>
 
       <section className="card space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-[16px] font-semibold">Build &amp; runtime logs</h3>
-            <p className="mt-1 text-[13px] text-[#94a3bd]">Latest build output followed by recent container logs.</p>
+            <h3 className="font-display text-[17px] font-bold text-[#07080c]">Build &amp; runtime logs</h3>
+            <p className="mt-1 text-[13px] text-[#5d657a]">Latest build output followed by recent container logs.</p>
           </div>
           <Link href={`/dashboard/apps/${app.id}`} className="btn btn-sm">
             Refresh
@@ -178,7 +178,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
         {logs ? (
           <pre className="codeblock max-h-[420px] overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed">{logs}</pre>
         ) : (
-          <p className="text-[13px] text-[#94a3bd]">No logs yet. Logs appear once a build has run or the app is running.</p>
+          <p className="text-[13px] text-[#5d657a]">No logs yet. Logs appear once a build has run or the app is running.</p>
         )}
       </section>
     </div>

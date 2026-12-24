@@ -1,4 +1,4 @@
-// Creates (or reuses) the Zo Cloud Paystack plans and prints a JSON map of env keys -> plan codes.
+// Creates (or reuses) the Tattah Cloud Paystack plans and prints a JSON map of env keys -> plan codes.
 import { writeFileSync } from "node:fs";
 
 const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -10,12 +10,12 @@ if (!secret) {
 const SITE = process.env.APP_URL || "https://cloud.184.196.254.1.sslip.io";
 
 const PLANS = [
-  { key: "PAYSTACK_PLAN_STARTER_MONTHLY", name: "Zo Cloud Starter (Monthly)", amount: 4900, interval: "monthly", desc: "Starter plan, billed monthly" },
-  { key: "PAYSTACK_PLAN_STARTER_ANNUAL", name: "Zo Cloud Starter (Annual)", amount: 49000, interval: "annually", desc: "Starter plan, billed yearly (2 months free)" },
-  { key: "PAYSTACK_PLAN_PRO_MONTHLY", name: "Zo Cloud Pro (Monthly)", amount: 14900, interval: "monthly", desc: "Pro plan, billed monthly" },
-  { key: "PAYSTACK_PLAN_PRO_ANNUAL", name: "Zo Cloud Pro (Annual)", amount: 149000, interval: "annually", desc: "Pro plan, billed yearly (2 months free)" },
-  { key: "PAYSTACK_PLAN_TEAM_MONTHLY", name: "Zo Cloud Team (Monthly)", amount: 39900, interval: "monthly", desc: "Team plan, billed monthly" },
-  { key: "PAYSTACK_PLAN_TEAM_ANNUAL", name: "Zo Cloud Team (Annual)", amount: 399000, interval: "annually", desc: "Team plan, billed yearly (2 months free)" },
+  { key: "PAYSTACK_PLAN_STARTER_MONTHLY", name: "Tattah Cloud Starter (Monthly)", amount: 4900, interval: "monthly", desc: "Starter plan, billed monthly" },
+  { key: "PAYSTACK_PLAN_STARTER_ANNUAL", name: "Tattah Cloud Starter (Annual)", amount: 49000, interval: "annually", desc: "Starter plan, billed yearly (2 months free)" },
+  { key: "PAYSTACK_PLAN_PRO_MONTHLY", name: "Tattah Cloud Pro (Monthly)", amount: 14900, interval: "monthly", desc: "Pro plan, billed monthly" },
+  { key: "PAYSTACK_PLAN_PRO_ANNUAL", name: "Tattah Cloud Pro (Annual)", amount: 149000, interval: "annually", desc: "Pro plan, billed yearly (2 months free)" },
+  { key: "PAYSTACK_PLAN_TEAM_MONTHLY", name: "Tattah Cloud Team (Monthly)", amount: 39900, interval: "monthly", desc: "Team plan, billed monthly" },
+  { key: "PAYSTACK_PLAN_TEAM_ANNUAL", name: "Tattah Cloud Team (Annual)", amount: 399000, interval: "annually", desc: "Team plan, billed yearly (2 months free)" },
 ];
 
 async function api(path, init = {}) {

@@ -52,7 +52,7 @@ export default async function DatabaseDetailPage({ params }: { params: Promise<{
         </Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h2 className="text-[24px] font-bold tracking-tight">{db.name}</h2>
+            <h2 className="font-display text-[26px] font-bold tracking-[-0.025em] text-[#07080c]">{db.name}</h2>
             <span className={badge.cls}>{badge.label}</span>
           </div>
           {canManage && (
@@ -70,7 +70,7 @@ export default async function DatabaseDetailPage({ params }: { params: Promise<{
             </div>
           )}
         </div>
-        <p className="mt-1 text-[13px] text-[#8394b3]">PostgreSQL · created {fmtDateTime(db.created_at)}</p>
+        <p className="mt-1 text-[13px] text-[#5d657a]">PostgreSQL · created {fmtDateTime(db.created_at)}</p>
       </div>
 
       {db.status === "provisioning" && <div className="ok-box text-[13.5px]">Your database is being provisioned. This page refreshes automatically.</div>}
@@ -79,8 +79,8 @@ export default async function DatabaseDetailPage({ params }: { params: Promise<{
 
       <section className="card space-y-4">
         <div>
-          <h3 className="text-[16px] font-semibold">Connection</h3>
-          <p className="mt-1 text-[13px] text-[#94a3bd]">Use the internal URL from apps in the same workspace. Credentials are stored with the database.</p>
+          <h3 className="font-display text-[17px] font-bold text-[#07080c]">Connection</h3>
+          <p className="mt-1 text-[13px] text-[#5d657a]">Use the internal URL from apps in the same workspace. Credentials are stored with the database.</p>
         </div>
         {db.connection_url ? (
           <>
@@ -88,15 +88,15 @@ export default async function DatabaseDetailPage({ params }: { params: Promise<{
             {db.public_url && <CopyField label="Public URL" value={db.public_url} />}
           </>
         ) : (
-          <p className="text-[13px] text-[#94a3bd]">{db.status === "running" ? "Connection string is being fetched — refresh in a moment." : "Available once the database is running."}</p>
+          <p className="text-[13px] text-[#5d657a]">{db.status === "running" ? "Connection string is being fetched — refresh in a moment." : "Available once the database is running."}</p>
         )}
         {db.password && <CopyField label="Password" value={db.password} />}
       </section>
 
       <section className="card space-y-4">
         <div>
-          <h3 className="text-[16px] font-semibold">Backups</h3>
-          <p className="mt-1 text-[13px] text-[#94a3bd]">
+          <h3 className="font-display text-[17px] font-bold text-[#07080c]">Backups</h3>
+          <p className="mt-1 text-[13px] text-[#5d657a]">
             {plan.backups ? "Daily backups at 02:00 UTC are included on your plan. You can also trigger a backup any time." : "Backups are included on Pro and Team plans."}
           </p>
         </div>
@@ -109,9 +109,9 @@ export default async function DatabaseDetailPage({ params }: { params: Promise<{
             to turn on daily backups and on-demand backups.
           </div>
         ) : !canManage ? (
-          <p className="text-[13px] text-[#a9b6d0]">Only owners and admins can manage backups.</p>
+          <p className="text-[13px] text-[#5d657a]">Only owners and admins can manage backups.</p>
         ) : db.status !== "running" ? (
-          <p className="text-[13px] text-[#a9b6d0]">Backups become available once the database is running.</p>
+          <p className="text-[13px] text-[#5d657a]">Backups become available once the database is running.</p>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2">
@@ -132,26 +132,26 @@ export default async function DatabaseDetailPage({ params }: { params: Promise<{
               )}
             </div>
             <div>
-              <div className="mb-2 text-[12px] uppercase tracking-wider text-[#7f90ae]">Recent backups</div>
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Recent backups</div>
               {executions.length === 0 ? (
-                <p className="text-[13px] text-[#94a3bd]">No backups yet. Click &ldquo;Backup now&rdquo; to create the first one.</p>
+                <p className="text-[13px] text-[#5d657a]">No backups yet. Click &ldquo;Backup now&rdquo; to create the first one.</p>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-white/10">
+                <div className="overflow-x-auto border border-[#dfe2ea]">
                   <table className="w-full text-left text-[13px]">
-                    <thead className="bg-white/[0.03] text-[12px] uppercase tracking-wider text-[#7f90ae]">
+                    <thead className="table-head">
                       <tr>
-                        <th className="px-3 py-2.5 font-medium">File</th>
-                        <th className="px-3 py-2.5 font-medium">Size</th>
-                        <th className="px-3 py-2.5 font-medium">Created</th>
-                        <th className="px-3 py-2.5 font-medium">Status</th>
+                        <th className="px-3 py-2.5 font-semibold">File</th>
+                        <th className="px-3 py-2.5 font-semibold">Size</th>
+                        <th className="px-3 py-2.5 font-semibold">Created</th>
+                        <th className="px-3 py-2.5 font-semibold">Status</th>
                       </tr>
                     </thead>
                     <tbody>
                       {executions.map((ex, i) => (
-                        <tr key={ex.uuid || i} className="border-t border-white/10">
-                          <td className="mono max-w-[260px] truncate px-3 py-2.5 text-[#dbe6fb]">{ex.filename || "backup"}</td>
-                          <td className="px-3 py-2.5 text-[#a9b6d0]">{ex.size ? `${Math.round(Number(ex.size) / 1024)} KB` : "—"}</td>
-                          <td className="px-3 py-2.5 text-[#a9b6d0]">{fmtDateTime(ex.created_at)}</td>
+                        <tr key={ex.uuid || i} className="table-row">
+                          <td className="mono max-w-[260px] truncate px-3 py-2.5 text-[#0c1530]">{ex.filename || "backup"}</td>
+                          <td className="px-3 py-2.5 text-[#5d657a]">{ex.size ? `${Math.round(Number(ex.size) / 1024)} KB` : "—"}</td>
+                          <td className="px-3 py-2.5 text-[#5d657a]">{fmtDateTime(ex.created_at)}</td>
                           <td className="px-3 py-2.5">
                             <span className={ex.status === "success" || ex.status === "finished" ? "badge badge-green" : ex.status === "failed" ? "badge badge-red" : "badge badge-amber"}>{ex.status || "pending"}</span>
                           </td>
@@ -164,7 +164,7 @@ export default async function DatabaseDetailPage({ params }: { params: Promise<{
             </div>
           </>
         )}
-        <p className="text-[12.5px] leading-relaxed text-[#7f90ae]">
+        <p className="text-[12.5px] leading-relaxed text-[#5d657a]">
           Restore is handled by our team during the market test so we can verify your data carefully. Email{" "}
           <a href="mailto:info@tattahtech.com" className="link">
             info@tattahtech.com

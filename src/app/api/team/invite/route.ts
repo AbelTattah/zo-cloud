@@ -36,8 +36,8 @@ export async function POST(req: Request) {
   const inviteUrl = `${base}/invite/${token}`;
   await enqueue("send_email", {
     to: email,
-    subject: `You're invited to ${ctx.workspace.name} on Zo Cloud`,
-    text: `Hi,\n\n${ctx.user.name || ctx.user.email} invited you to join the "${ctx.workspace.name}" workspace on Zo Cloud.\n\nAccept the invite (valid for 7 days): ${inviteUrl}\n\nIf you weren't expecting this, you can ignore this email.`,
+    subject: `You're invited to ${ctx.workspace.name} on Tattah Cloud`,
+    text: `Hi,\n\n${ctx.user.name || ctx.user.email} invited you to join the "${ctx.workspace.name}" workspace on Tattah Cloud.\n\nAccept the invite (valid for 7 days): ${inviteUrl}\n\nIf you weren't expecting this, you can ignore this email.`,
   });
   return NextResponse.json({ ok: true, inviteUrl });
 }

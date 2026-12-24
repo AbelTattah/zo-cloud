@@ -78,7 +78,7 @@ export function NewAppForm({ repos }: { repos: RepoOption[] }) {
       <div>
         <label className="label" htmlFor="app-name">App name</label>
         <input id="app-name" name="name" required className="input" placeholder="my-shop" />
-        <p className="mt-1.5 text-[12px] text-[#7f90ae]">Used for the subdomain. Lowercase letters, numbers and dashes.</p>
+        <p className="mt-1.5 text-[12px] text-[#5d657a]">Used for the subdomain. Lowercase letters, numbers and dashes.</p>
       </div>
 
       <div>
@@ -125,7 +125,7 @@ export function NewAppForm({ repos }: { repos: RepoOption[] }) {
           </div>
         )}
         {mode === "repo" && (
-          <p className="mt-2 text-[12px] text-[#7f90ae]">Private repos are cloned using our GitHub connection. Make sure the Zo Cloud GitHub account has access to the repo.</p>
+          <p className="mt-2 text-[12px] text-[#5d657a]">Private repos are cloned using our GitHub connection. Make sure the Tattah Cloud GitHub account has access to the repo.</p>
         )}
       </div>
 
@@ -169,7 +169,7 @@ export function NewAppForm({ repos }: { repos: RepoOption[] }) {
           className="textarea mono text-[13px]"
           placeholder={"DATABASE_URL=postgres://...\nBUILD: NEXT_PUBLIC_API_URL=https://api.example.com"}
         />
-        <p className="mt-1.5 text-[12px] text-[#7f90ae]">One KEY=VALUE per line. Prefix with <span className="mono">BUILD:</span> for build-time variables.</p>
+        <p className="mt-1.5 text-[12px] text-[#5d657a]">One KEY=VALUE per line. Prefix with <span className="mono">BUILD:</span> for build-time variables.</p>
       </div>
 
       <button type="submit" disabled={pending} className="btn btn-primary btn-lg">

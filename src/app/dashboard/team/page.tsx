@@ -38,14 +38,14 @@ export default async function TeamPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-[22px] font-bold tracking-tight">Team</h2>
-        <p className="mt-1 text-[14px] text-[#94a3bd]">
+        <h2 className="font-display text-[26px] font-bold tracking-[-0.025em] text-[#07080c]">Team</h2>
+        <p className="mt-1 text-[14px] text-[#5d657a]">
           {plan.name} plan includes {plan.seats} seat{plan.seats === 1 ? "" : "s"}. {seats} member{seats === 1 ? "" : "s"} + {pending} pending invite{pending === 1 ? "" : "s"}.
         </p>
       </div>
 
       <section className="card space-y-4">
-        <h3 className="text-[16px] font-semibold">Invite a teammate</h3>
+        <h3 className="font-display text-[17px] font-bold text-[#07080c]">Invite a teammate</h3>
         <TeamInviteForm
           disabled={!canManage || full}
           disabledReason={
@@ -61,22 +61,22 @@ export default async function TeamPage() {
       </section>
 
       <section className="card space-y-4">
-        <h3 className="text-[16px] font-semibold">Members</h3>
-        <div className="overflow-x-auto rounded-xl border border-white/10">
-          <table className="w-full text-left text-[13.5px]">
-            <thead className="bg-white/[0.03] text-[12px] uppercase tracking-wider text-[#7f90ae]">
+        <h3 className="font-display text-[17px] font-bold text-[#07080c]">Members</h3>
+        <div className="overflow-x-auto border border-[#dfe2ea]">
+          <table className="w-full text-left text-[13px]">
+            <thead className="table-head">
               <tr>
-                <th className="px-3 py-2.5 font-medium">Member</th>
-                <th className="px-3 py-2.5 font-medium">Role</th>
+                <th className="px-3 py-2.5 font-semibold">Member</th>
+                <th className="px-3 py-2.5 font-semibold">Role</th>
                 <th className="px-3 py-2.5" />
               </tr>
             </thead>
             <tbody>
               {members.map((m) => (
-                <tr key={m.user_id} className="border-t border-white/10">
+                <tr key={m.user_id} className="table-row">
                   <td className="px-3 py-3">
-                    <div className="font-medium text-[#dbe6fb]">{m.name || m.email}</div>
-                    <div className="text-[12px] text-[#8394b3]">
+                    <div className="font-semibold text-[#07080c]">{m.name || m.email}</div>
+                    <div className="text-[12px] text-[#5d657a]">
                       {m.email}
                       {m.github_login ? ` · GitHub @${m.github_login}` : ""}
                     </div>
@@ -90,7 +90,7 @@ export default async function TeamPage() {
                         href={`/api/team/members/${m.user_id}`}
                         method="DELETE"
                         label="Remove"
-                        className="btn btn-ghost btn-sm text-[#fca5a5]"
+                        className="btn btn-ghost btn-sm text-[#b91c1c]"
                         confirm={`Remove ${m.email} from ${workspace.name}?`}
                       />
                     )}
@@ -104,18 +104,18 @@ export default async function TeamPage() {
 
       {invites.length > 0 && (
         <section className="card space-y-4">
-          <h3 className="text-[16px] font-semibold">Pending invites</h3>
+          <h3 className="font-display text-[17px] font-bold text-[#07080c]">Pending invites</h3>
           <div className="space-y-4">
             {invites.map((inv) => (
-              <div key={inv.id} className="rounded-xl border border-white/10 p-4">
+              <div key={inv.id} className="subcard">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-[14px] font-medium text-[#dbe6fb]">{inv.email}</div>
-                    <div className="text-[12px] text-[#8394b3]">
+                    <div className="text-[14px] font-semibold text-[#07080c]">{inv.email}</div>
+                    <div className="text-[12px] text-[#5d657a]">
                       Invited {fmtDate(inv.created_at)} · expires {fmtDate(inv.expires_at)}
                     </div>
                   </div>
-                  {canManage && <ActionButton href={`/api/team/invites/${inv.id}`} method="DELETE" label="Revoke" className="btn btn-ghost btn-sm text-[#fca5a5]" confirm={`Revoke invite for ${inv.email}?`} />}
+                  {canManage && <ActionButton href={`/api/team/invites/${inv.id}`} method="DELETE" label="Revoke" className="btn btn-ghost btn-sm text-[#b91c1c]" confirm={`Revoke invite for ${inv.email}?`} />}
                 </div>
                 <div className="mt-3">
                   <CopyField label="Invite link" value={`${base}/invite/${inv.token}`} />

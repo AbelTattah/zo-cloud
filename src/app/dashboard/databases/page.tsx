@@ -31,8 +31,8 @@ export default async function DatabasesPage() {
     <div className="space-y-6">
       {busy && <AutoRefresh intervalMs={4000} />}
       <div>
-        <h2 className="text-[22px] font-bold tracking-tight">Databases</h2>
-        <p className="mt-1 text-[14px] text-[#94a3bd]">
+        <h2 className="font-display text-[26px] font-bold tracking-[-0.025em] text-[#07080c]">Databases</h2>
+        <p className="mt-1 text-[14px] text-[#5d657a]">
           One-click PostgreSQL on the same private network as your apps. {plan.name} plan: {count}/{plan.databases} used.
         </p>
       </div>
@@ -41,8 +41,8 @@ export default async function DatabasesPage() {
         <div className="space-y-3">
           {dbs.length === 0 ? (
             <div className="card text-center">
-              <div className="text-[16px] font-semibold">No databases yet</div>
-              <p className="mx-auto mt-2 max-w-md text-[13.5px] text-[#a9b6d0]">
+              <div className="font-display text-[18px] font-bold text-[#07080c]">No databases yet</div>
+              <p className="mx-auto mt-2 max-w-md text-[13.5px] text-[#5d657a]">
                 Create a managed Postgres database and copy its internal connection string into your app&apos;s environment variables.
               </p>
             </div>
@@ -50,11 +50,11 @@ export default async function DatabasesPage() {
             dbs.map((db) => {
               const badge = statusBadge(db.status);
               return (
-                <Link key={db.id} href={`/dashboard/databases/${db.id}`} className="card block transition-colors hover:border-white/25">
+                <Link key={db.id} href={`/dashboard/databases/${db.id}`} className="card hover-card block">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-[16px] font-semibold">{db.name}</div>
-                      <div className="mt-0.5 text-[12.5px] text-[#8394b3]">PostgreSQL · created {new Date(db.created_at).toLocaleDateString()}</div>
+                      <div className="font-display text-[16px] font-bold text-[#07080c]">{db.name}</div>
+                      <div className="mt-0.5 text-[12.5px] text-[#5d657a]">PostgreSQL · created {new Date(db.created_at).toLocaleDateString()}</div>
                     </div>
                     <span className={badge.cls}>{badge.label}</span>
                   </div>

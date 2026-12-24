@@ -61,7 +61,7 @@ export function AdminSettingsForm({ initial }: { initial: Record<string, string 
           <div key={f.key} className={f.key.startsWith("PAYSTACK_PLAN") ? "" : "sm:col-span-2"}>
             <label className="label" htmlFor={`s-${f.key}`}>
               {f.label}
-              {initial[f.key]?.startsWith("••") && <span className="ml-2 text-[11px] font-normal text-[#34d399]">saved</span>}
+              {initial[f.key]?.startsWith("••") && <span className="ml-2 text-[11px] font-semibold uppercase tracking-wide text-[#0b6b4f]">saved</span>}
             </label>
             <input
               id={`s-${f.key}`}

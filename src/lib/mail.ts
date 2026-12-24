@@ -5,7 +5,7 @@ export async function sendMail(to: string, subject: string, text: string, html?:
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
-  const from = process.env.SMTP_FROM || (user ? `Zo Cloud <${user}>` : "Zo Cloud <noreply@tattahtech.com>");
+  const from = process.env.SMTP_FROM || (user ? `Tattah Cloud <${user}>` : "Tattah Cloud <noreply@tattahtech.com>");
   if (!host || !user || !pass) {
     console.log(`[mail:skipped] to=${to} subject=${subject}`);
     return false;

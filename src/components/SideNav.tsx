@@ -56,11 +56,13 @@ export function SideNav({
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] transition-colors ${
-              active ? "bg-[#ff6922]/15 font-semibold text-[#ffb38a]" : "text-[#a9b6d0] hover:bg-white/5 hover:text-white"
+            className={`flex items-center gap-2.5 px-3 py-2 text-[14px] transition-colors ${
+              active
+                ? "bg-[#fff1e8] font-semibold text-[#c2410c] shadow-[inset_3px_0_0_#ff6922]"
+                : "font-medium text-[#3f4760] hover:bg-[#f4f5f8] hover:text-[#07080c]"
             }`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${active ? "bg-[#ff6922]" : "bg-white/20"}`} />
+            <span className={`h-1.5 w-1.5 ${active ? "bg-[#ff6922]" : "bg-[#c9cedb]"}`} />
             {item.label}
           </Link>
         );
@@ -84,42 +86,43 @@ export function SideNav({
         ))}
       </select>
     ) : (
-      <div className="truncate rounded-[10px] border border-white/10 bg-white/[0.03] px-3 py-2 text-[13px] font-medium text-[#dbe6fb]">
-        {workspaces[0]?.name}
-      </div>
+      <div className="truncate border border-[#dfe2ea] bg-[#f8f9fb] px-3 py-2 text-[13px] font-medium text-[#0c1530]">{workspaces[0]?.name}</div>
     );
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-[#081227] px-4 py-5 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-t-[3px] border-r-[#dfe2ea] border-t-[#ff6922] bg-white px-4 py-5 lg:flex">
         <Link href="/" className="px-2">
-          <Logo />
+          <Logo className="h-9 w-auto" />
         </Link>
-        <div className="mt-5">{switcher}</div>
+        <div className="mt-6">
+          <div className="mb-1.5 px-0.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#5d657a]">Workspace</div>
+          {switcher}
+        </div>
         <nav className="mt-5 flex-1 space-y-1">{links}</nav>
-        <div className="space-y-2 border-t border-white/10 pt-4">
+        <div className="space-y-2 border-t border-[#dfe2ea] pt-4">
           {isAdmin && (
-            <Link href="/admin" className="flex items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] text-[#ffb38a] hover:bg-white/5">
+            <Link href="/admin" className="flex items-center gap-2 px-3 py-2 text-[13.5px] font-semibold text-[#c2410c] hover:bg-[#fff1e8]">
               Admin panel
             </Link>
           )}
-          <Link href="/status" className="flex items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] text-[#a9b6d0] hover:bg-white/5">
+          <Link href="/status" className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-[#3f4760] hover:bg-[#f4f5f8] hover:text-[#07080c]">
             System status
           </Link>
           <div className="px-3 pt-1">
-            <div className="truncate text-[13px] font-medium text-[#dbe6fb]">{user.name || user.email}</div>
-            <div className="truncate text-[12px] text-[#7f90ae]">{user.email}</div>
+            <div className="truncate text-[13px] font-semibold text-[#0c1530]">{user.name || user.email}</div>
+            <div className="truncate text-[12px] text-[#5d657a]">{user.email}</div>
           </div>
-          <button type="button" onClick={logout} className="btn btn-ghost btn-sm w-full">
+          <button type="button" onClick={logout} className="btn btn-sm w-full">
             Log out
           </button>
         </div>
       </aside>
 
-      <div className="sticky top-0 z-30 border-b border-white/10 bg-[#081227]/95 backdrop-blur lg:hidden">
+      <div className="sticky top-0 z-30 border-b border-t-[3px] border-b-[#dfe2ea] border-t-[#ff6922] bg-white lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
-          <Link href="/dashboard">
-            <Logo size={22} />
+          <Link href="/dashboard" aria-label="Tattah Cloud dashboard">
+            <Logo className="h-8 w-auto" />
           </Link>
           <div className="flex items-center gap-2">
             {workspaces.length > 1 && (
@@ -149,14 +152,14 @@ export function SideNav({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`shrink-0 rounded-lg px-3 py-1.5 text-[13px] ${active ? "bg-[#ff6922]/15 font-semibold text-[#ffb38a]" : "text-[#a9b6d0]"}`}
+                className={`shrink-0 px-3 py-1.5 text-[13px] ${active ? "bg-[#fff1e8] font-semibold text-[#c2410c]" : "text-[#3f4760]"}`}
               >
                 {item.label}
               </Link>
             );
           })}
           {isAdmin && (
-            <Link href="/admin" className="shrink-0 rounded-lg px-3 py-1.5 text-[13px] text-[#ffb38a]">
+            <Link href="/admin" className="shrink-0 px-3 py-1.5 text-[13px] font-semibold text-[#c2410c]">
               Admin
             </Link>
           )}

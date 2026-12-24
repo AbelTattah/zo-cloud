@@ -33,15 +33,15 @@ export default async function DashboardHome() {
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-8">
       {busy && <AutoRefresh intervalMs={4000} />}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="card card-tight">
-            <div className="text-[12px] uppercase tracking-wider text-[#7f90ae]">{s.label}</div>
-            <div className="mt-1 text-[22px] font-bold tracking-tight">{s.value}</div>
-            <Link href={s.href} className="link mt-2 inline-block text-[12.5px]">
+          <div key={s.label} className="card card-tight hover-card">
+            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">{s.label}</div>
+            <div className="mt-1.5 font-display text-[24px] font-bold leading-none tracking-tight text-[#07080c]">{s.value}</div>
+            <Link href={s.href} className="link mt-3 inline-block text-[12.5px]">
               {s.cta}
             </Link>
           </div>
@@ -50,18 +50,18 @@ export default async function DashboardHome() {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[17px] font-semibold">Your apps</h2>
+          <h2 className="font-display text-[19px] font-bold tracking-tight text-[#07080c]">Your apps</h2>
           <Link href="/dashboard/apps/new" className="btn btn-primary btn-sm">
             + New app
           </Link>
         </div>
 
         {apps.length === 0 ? (
-          <div className="card text-center">
-            <div className="text-[16px] font-semibold">Deploy your first app</div>
-            <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-[#94a3bd]">
-              Connect a GitHub repo, pick a branch, and Zo Cloud builds it, deploys it and gives you a live HTTPS URL on{" "}
-              <span className="mono text-[#cfe0ff]">*.apps</span>.
+          <div className="card py-10 text-center">
+            <div className="font-display text-[18px] font-bold text-[#07080c]">Deploy your first app</div>
+            <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-[#5d657a]">
+              Connect a GitHub repo, pick a branch, and Tattah Cloud builds it, deploys it and gives you a live HTTPS URL on{" "}
+              <span className="mono text-[#c2410c]">*.apps</span>.
             </p>
             <Link href="/dashboard/apps/new" className="btn btn-primary mt-5">
               Create your first app
@@ -72,22 +72,18 @@ export default async function DashboardHome() {
             {apps.map((app) => {
               const badge = statusBadge(app.status);
               return (
-                <Link key={app.id} href={`/dashboard/apps/${app.id}`} className="card block transition-colors hover:border-white/25">
+                <Link key={app.id} href={`/dashboard/apps/${app.id}`} className="card hover-card block">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="truncate text-[16px] font-semibold">{app.name}</div>
-                      <div className="mt-0.5 truncate text-[12.5px] text-[#8394b3]">
+                      <div className="truncate font-display text-[16px] font-bold text-[#07080c]">{app.name}</div>
+                      <div className="mt-0.5 truncate text-[12.5px] text-[#5d657a]">
                         {app.repo_url.replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\.git$/, "")} · {app.branch}
                       </div>
                     </div>
                     <span className={badge.cls}>{badge.label}</span>
                   </div>
-                  {app.url && (
-                    <div className="mono mt-3 truncate text-[12.5px] text-[#7dd3fc]">{app.url}</div>
-                  )}
-                  {app.status === "failed" && app.last_error && (
-                    <div className="mt-2 line-clamp-2 text-[12px] text-[#fca5a5]">{app.last_error}</div>
-                  )}
+                  {app.url && <div className="mono mt-3 truncate text-[12.5px] text-[#c2410c]">{app.url}</div>}
+                  {app.status === "failed" && app.last_error && <div className="mt-2 line-clamp-2 text-[12px] text-[#b91c1c]">{app.last_error}</div>}
                 </Link>
               );
             })}
@@ -98,7 +94,7 @@ export default async function DashboardHome() {
       {dbs.length > 0 && (
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[17px] font-semibold">Databases</h2>
+            <h2 className="font-display text-[19px] font-bold tracking-tight text-[#07080c]">Databases</h2>
             <Link href="/dashboard/databases" className="link text-[13px]">
               View all
             </Link>
@@ -107,12 +103,12 @@ export default async function DashboardHome() {
             {dbs.map((db) => {
               const badge = statusBadge(db.status);
               return (
-                <Link key={db.id} href={`/dashboard/databases/${db.id}`} className="card card-tight block transition-colors hover:border-white/25">
+                <Link key={db.id} href={`/dashboard/databases/${db.id}`} className="card card-tight hover-card block">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[14.5px] font-semibold">{db.name}</span>
+                    <span className="truncate font-display text-[14.5px] font-bold text-[#07080c]">{db.name}</span>
                     <span className={badge.cls}>{badge.label}</span>
                   </div>
-                  <div className="mt-1 text-[12px] text-[#8394b3]">PostgreSQL</div>
+                  <div className="mt-1 text-[12px] text-[#5d657a]">PostgreSQL</div>
                 </Link>
               );
             })}

@@ -17,7 +17,9 @@ export function CopyField({ value, label, mono = true }: { value: string; label?
     <div>
       {label && <span className="label">{label}</span>}
       <div className="flex items-stretch gap-2">
-        <div className={`min-w-0 flex-1 overflow-x-auto rounded-[10px] border border-white/15 bg-[#081227] px-3 py-2.5 text-[13px] text-[#dbe6fb] ${mono ? "mono whitespace-nowrap" : ""}`}>{value}</div>
+        <div className={`min-w-0 flex-1 overflow-x-auto border border-[#cfd4e0] bg-[#f8f9fb] px-3 py-2.5 text-[13px] text-[#0c1530] ${mono ? "mono whitespace-nowrap" : ""}`}>
+          {value}
+        </div>
         <button type="button" onClick={copy} className="btn btn-sm shrink-0">
           {copied ? "Copied" : "Copy"}
         </button>

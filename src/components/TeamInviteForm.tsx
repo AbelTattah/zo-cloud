@@ -61,7 +61,7 @@ export function TeamInviteForm({ disabled, disabledReason }: { disabled?: boolea
         <div className="ok-box space-y-2 text-[13px]">
           <div>Invite created. We&apos;ll email it when mail is configured — or share this link directly (valid 7 days):</div>
           <div className="flex items-stretch gap-2">
-            <div className="mono min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-[10px] border border-white/15 bg-[#081227] px-3 py-2 text-[12.5px] text-[#dbe6fb]">{inviteUrl}</div>
+            <div className="mono min-w-0 flex-1 overflow-x-auto whitespace-nowrap border border-[#cfd4e0] bg-white px-3 py-2 text-[12.5px] text-[#0c1530]">{inviteUrl}</div>
             <button type="button" onClick={copyInvite} className="btn btn-sm shrink-0">
               {copied ? "Copied" : "Copy"}
             </button>

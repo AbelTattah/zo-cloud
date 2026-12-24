@@ -59,9 +59,9 @@ export function LoginForm({ githubConfigured, error, next }: { githubConfigured:
       {err && <div className="error-box">{errorText[err] || err}</div>}
       <GithubButton configured={githubConfigured} label="Continue with GitHub" />
       <div className="flex items-center gap-3 py-1">
-        <div className="h-px flex-1 bg-white/10" />
-        <span className="text-[11.5px] uppercase tracking-wider text-[#7f90ae]">or with email</span>
-        <div className="h-px flex-1 bg-white/10" />
+        <div className="h-px flex-1 bg-[#dfe2ea]" />
+        <span className="text-[11.5px] uppercase tracking-wider text-[#5d657a]">or with email</span>
+        <div className="h-px flex-1 bg-[#dfe2ea]" />
       </div>
       <form onSubmit={submit} className="space-y-4">
         <div>
@@ -76,8 +76,8 @@ export function LoginForm({ githubConfigured, error, next }: { githubConfigured:
           {pending ? "Signing in…" : "Log in"}
         </button>
       </form>
-      <p className="text-center text-[13px] text-[#94a3bd]">
-        New to Zo Cloud?{" "}
+      <p className="text-center text-[13px] text-[#5d657a]">
+        New to Tattah Cloud?{" "}
         <Link href="/signup" className="link">
           Create an account
         </Link>
@@ -133,9 +133,9 @@ export function SignupForm({ githubConfigured, referral, invite, email }: { gith
         <div className="warn-box text-[12.5px]">GitHub login isn&apos;t configured yet. Sign up with email for now; you can connect GitHub later in settings.</div>
       )}
       <div className="flex items-center gap-3 py-1">
-        <div className="h-px flex-1 bg-white/10" />
-        <span className="text-[11.5px] uppercase tracking-wider text-[#7f90ae]">or with email</span>
-        <div className="h-px flex-1 bg-white/10" />
+        <div className="h-px flex-1 bg-[#dfe2ea]" />
+        <span className="text-[11.5px] uppercase tracking-wider text-[#5d657a]">or with email</span>
+        <div className="h-px flex-1 bg-[#dfe2ea]" />
       </div>
       <form onSubmit={submit} className="space-y-4">
         <div>
@@ -157,7 +157,7 @@ export function SignupForm({ githubConfigured, referral, invite, email }: { gith
           {pending ? "Creating account…" : "Create account"}
         </button>
       </form>
-      <p className="text-center text-[13px] text-[#94a3bd]">
+      <p className="text-center text-[13px] text-[#5d657a]">
         Already have an account?{" "}
         <Link href="/login" className="link">
           Log in

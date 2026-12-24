@@ -20,20 +20,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h2 className="text-[22px] font-bold tracking-tight">Settings</h2>
-        <p className="mt-1 text-[14px] text-[#94a3bd]">Your account, GitHub connection and workspace details.</p>
+        <h2 className="font-display text-[26px] font-bold tracking-[-0.025em] text-[#07080c]">Settings</h2>
+        <p className="mt-1 text-[14px] text-[#5d657a]">Your account, GitHub connection and workspace details.</p>
       </div>
 
       {sp.github === "connected" && <div className="ok-box text-[13.5px]">GitHub connected as @{user.github_login}. You can now pick private repos and start the trial.</div>}
 
       <section className="card space-y-4">
-        <h3 className="text-[16px] font-semibold">GitHub account</h3>
+        <h3 className="font-display text-[17px] font-bold text-[#07080c]">GitHub account</h3>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[13.5px] text-[#a9b6d0]">
+          <div className="text-[13.5px] text-[#5d657a]">
             {user.github_login ? (
               <>
-                Connected as <span className="font-semibold text-white">@{user.github_login}</span>
-                {user.github_connected_at ? <span className="text-[#8394b3]"> · since {fmtDateTime(user.github_connected_at)}</span> : null}
+                Connected as <span className="font-semibold text-[#07080c]">@{user.github_login}</span>
+                {user.github_connected_at ? <span className="text-[#5d657a]"> · since {fmtDateTime(user.github_connected_at)}</span> : null}
               </>
             ) : (
               "Not connected. Connecting GitHub lets you deploy private repos, pick from your repo list and start the 7-day trial."
@@ -48,7 +48,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           )}
         </div>
         {!ghConfigured && (
-          <p className="text-[12.5px] text-[#7f90ae]">
+          <p className="text-[12.5px] text-[#5d657a]">
             An admin needs to add GitHub OAuth credentials in{" "}
             <Link href="/admin" className="link">
               the admin panel
@@ -59,44 +59,44 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </section>
 
       <section className="card space-y-4">
-        <h3 className="text-[16px] font-semibold">Account</h3>
+        <h3 className="font-display text-[17px] font-bold text-[#07080c]">Account</h3>
         <div className="grid gap-3 text-[13.5px] sm:grid-cols-2">
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
-            <div className="text-[11.5px] uppercase tracking-wider text-[#7f90ae]">Name</div>
+          <div className="subcard p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Name</div>
             <div className="mt-1 font-medium">{user.name || "—"}</div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
-            <div className="text-[11.5px] uppercase tracking-wider text-[#7f90ae]">Email</div>
+          <div className="subcard p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Email</div>
             <div className="mt-1 font-medium">{user.email}</div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
-            <div className="text-[11.5px] uppercase tracking-wider text-[#7f90ae]">Password</div>
+          <div className="subcard p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Password</div>
             <div className="mt-1 font-medium">{user.password_hash ? "Set" : "Not set (GitHub only)"}</div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
-            <div className="text-[11.5px] uppercase tracking-wider text-[#7f90ae]">Member since</div>
+          <div className="subcard p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Member since</div>
             <div className="mt-1 font-medium">{fmtDateTime(user.created_at)}</div>
           </div>
         </div>
       </section>
 
       <section className="card space-y-4">
-        <h3 className="text-[16px] font-semibold">Workspace</h3>
+        <h3 className="font-display text-[17px] font-bold text-[#07080c]">Workspace</h3>
         <div className="grid gap-3 text-[13.5px] sm:grid-cols-2">
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
-            <div className="text-[11.5px] uppercase tracking-wider text-[#7f90ae]">Workspace name</div>
+          <div className="subcard p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Workspace name</div>
             <div className="mt-1 font-medium">{workspace.name}</div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
-            <div className="text-[11.5px] uppercase tracking-wider text-[#7f90ae]">Your role</div>
+          <div className="subcard p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Your role</div>
             <div className="mt-1 font-medium capitalize">{role}</div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
-            <div className="text-[11.5px] uppercase tracking-wider text-[#7f90ae]">Plan</div>
+          <div className="subcard p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Plan</div>
             <div className="mt-1 font-medium">{plan.name}</div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
-            <div className="text-[11.5px] uppercase tracking-wider text-[#7f90ae]">App base domain</div>
+          <div className="subcard p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">App base domain</div>
             <div className="mono mt-1 text-[12.5px]">*.apps</div>
           </div>
         </div>

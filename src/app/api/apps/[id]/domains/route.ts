@@ -31,7 +31,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const domain = normalizeDomain(body?.domain ?? "");
   if (!domain) return jsonError("Enter a domain like app.yourdomain.com");
   const baseDomain = await appBaseDomain();
-  if (domain === baseDomain || domain.endsWith(`.${baseDomain}`)) return jsonError("Use your own domain, not the shared Zo Cloud domain");
+  if (domain === baseDomain || domain.endsWith(`.${baseDomain}`)) return jsonError("Use your own domain, not the shared Tattah Cloud domain");
   if (app.custom_domains.includes(domain)) return jsonError("That domain is already attached to this app");
   const plan = planFor(api.workspace);
   if (app.custom_domains.length >= plan.customDomains) {

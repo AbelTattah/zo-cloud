@@ -31,8 +31,8 @@ export function NewDatabaseForm({ disabled, disabledReason }: { disabled?: boole
   return (
     <form onSubmit={submit} className="card space-y-4">
       <div>
-        <h2 className="text-[16px] font-semibold">New PostgreSQL database</h2>
-        <p className="mt-1 text-[13px] text-[#94a3bd]">A managed Postgres instance on the same private network as your apps. Connection string appears once it is ready.</p>
+        <h2 className="font-display text-[17px] font-bold text-[#07080c]">New PostgreSQL database</h2>
+        <p className="mt-1 text-[13px] text-[#5d657a]">A managed Postgres instance on the same private network as your apps. Connection string appears once it is ready.</p>
       </div>
       {err && <div className="error-box">{err}</div>}
       {disabled ? (

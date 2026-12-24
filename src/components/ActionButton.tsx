@@ -66,7 +66,7 @@ export function ActionButton({
       <button type="button" title={title} onClick={run} disabled={pending} className={className}>
         {pending ? pendingLabel || "Working…" : label}
       </button>
-      {error && <span className="text-[12px] text-[#fca5a5]">{error}</span>}
+      {error && <span className="text-[12px] text-[#b91c1c]">{error}</span>}
     </span>
   );
 }

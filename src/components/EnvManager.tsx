@@ -51,35 +51,35 @@ export function EnvManager({ appId, envs }: { appId: string; envs: { key: string
     <div className="space-y-4">
       {error && <div className="error-box">{error}</div>}
       {envs.length ? (
-        <div className="overflow-x-auto rounded-xl border border-white/10">
+        <div className="overflow-x-auto border border-[#dfe2ea]">
           <table className="w-full text-left text-[13px]">
-            <thead className="bg-white/[0.03] text-[12px] uppercase tracking-wider text-[#7f90ae]">
+            <thead className="table-head">
               <tr>
-                <th className="px-3 py-2.5 font-medium">Key</th>
-                <th className="px-3 py-2.5 font-medium">Value</th>
-                <th className="px-3 py-2.5 font-medium">Scope</th>
+                <th className="px-3 py-2.5 font-semibold">Key</th>
+                <th className="px-3 py-2.5 font-semibold">Value</th>
+                <th className="px-3 py-2.5 font-semibold">Scope</th>
                 <th className="px-3 py-2.5" />
               </tr>
             </thead>
             <tbody>
               {envs.map((env) => (
-                <tr key={env.key} className="border-t border-white/10">
-                  <td className="px-3 py-2.5 mono font-medium text-[#dbe6fb]">{env.key}</td>
+                <tr key={env.key} className="table-row">
+                  <td className="mono px-3 py-2.5 font-semibold text-[#0c1530]">{env.key}</td>
                   <td className="px-3 py-2.5">
                     <button
                       type="button"
                       onClick={() => reveal(env.key)}
                       title="Click to show/hide"
-                      className="mono max-w-[320px] truncate text-[#a9b6d0] hover:text-white"
+                      className="mono max-w-[320px] truncate text-[#5d657a] hover:text-[#07080c]"
                     >
                       <span id={`env-${env.key}`} data-value={env.value}>
                         ••••••••
                       </span>
                     </button>
                   </td>
-                  <td className="px-3 py-2.5 text-[12px] text-[#94a3bd]">{env.buildTime ? "Build + runtime" : "Runtime"}</td>
+                  <td className="px-3 py-2.5 text-[12px] text-[#5d657a]">{env.buildTime ? "Build + runtime" : "Runtime"}</td>
                   <td className="px-3 py-2.5 text-right">
-                    <button type="button" onClick={() => remove(env.key)} className="btn btn-ghost btn-sm text-[#fca5a5]">
+                    <button type="button" onClick={() => remove(env.key)} className="btn btn-ghost btn-sm text-[#b91c1c]">
                       Remove
                     </button>
                   </td>
@@ -89,14 +89,14 @@ export function EnvManager({ appId, envs }: { appId: string; envs: { key: string
           </table>
         </div>
       ) : (
-        <p className="text-[13.5px] text-[#94a3bd]">No environment variables yet.</p>
+        <p className="text-[13.5px] text-[#5d657a]">No environment variables yet.</p>
       )}
 
-      <form onSubmit={add} className="grid gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:grid-cols-[1fr_1.3fr_auto]">
+      <form onSubmit={add} className="grid gap-3 border border-[#dfe2ea] bg-[#f8f9fb] p-4 sm:grid-cols-[1fr_1.3fr_auto]">
         <input name="key" required className="input mono text-[13px]" placeholder="DATABASE_URL" />
         <input name="value" required type="password" className="input mono text-[13px]" placeholder="value" autoComplete="off" />
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-1.5 text-[12px] text-[#a9b6d0]">
+          <label className="flex items-center gap-1.5 text-[12px] text-[#3f4760]">
             <input type="checkbox" name="buildTime" className="accent-[#ff6922]" /> Build-time
           </label>
           <button type="submit" disabled={pending} className="btn btn-primary btn-sm">
@@ -104,7 +104,7 @@ export function EnvManager({ appId, envs }: { appId: string; envs: { key: string
           </button>
         </div>
       </form>
-      <p className="text-[12px] text-[#7f90ae]">Saving or removing a variable redeploys the app automatically so changes take effect.</p>
+      <p className="text-[12px] text-[#5d657a]">Saving or removing a variable redeploys the app automatically so changes take effect.</p>
     </div>
   );
 }
