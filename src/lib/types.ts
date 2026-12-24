@@ -1,0 +1,112 @@
+export interface UserRow {
+  id: string;
+  email: string;
+  name: string | null;
+  password_hash: string | null;
+  is_admin: boolean;
+  github_id: string | null;
+  github_login: string | null;
+  github_token: string | null;
+  github_connected_at: string | null;
+  created_at: string;
+}
+
+export interface WorkspaceRow {
+  id: string;
+  owner_id: string;
+  name: string;
+  slug: string;
+  coolify_project_uuid: string | null;
+  subscription_status: "inactive" | "trialing" | "active" | "past_due" | "suspended" | "canceled";
+  plan_code: "trial" | "starter" | "pro" | "team";
+  billing_cycle: "monthly" | "annual";
+  renewal_mode: "card" | "momo";
+  trial_used: boolean;
+  trial_ends_at: string | null;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  grace_until: string | null;
+  cancel_at_period_end: boolean;
+  paystack_customer_code: string | null;
+  paystack_subscription_code: string | null;
+  paystack_email_token: string | null;
+  paystack_plan_code: string | null;
+  referred_by: string | null;
+  referral_credit_ghs: number;
+  referral_rewarded: boolean;
+  renewal_reminder_for: string | null;
+  dedicated_node: boolean;
+  suspended_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AppRow {
+  id: string;
+  workspace_id: string;
+  name: string;
+  subdomain: string;
+  repo_url: string;
+  branch: string;
+  build_pack: "nixpacks" | "railpack" | "static" | "dockerfile" | "dockercompose";
+  port: number;
+  root_directory: string | null;
+  install_command: string | null;
+  build_command: string | null;
+  start_command: string | null;
+  coolify_project_uuid: string | null;
+  coolify_app_uuid: string | null;
+  url: string | null;
+  custom_domains: string[];
+  status: string;
+  last_deployment_uuid: string | null;
+  last_deployment_status: string | null;
+  last_error: string | null;
+  limits_memory: string | null;
+  limits_cpus: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DatabaseRow {
+  id: string;
+  workspace_id: string;
+  name: string;
+  subdomain: string;
+  kind: string;
+  coolify_db_uuid: string | null;
+  status: string;
+  connection_url: string | null;
+  public_url: string | null;
+  password: string | null;
+  limits_memory: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaymentRow {
+  id: string;
+  reference: string;
+  workspace_id: string;
+  user_id: string | null;
+  plan_code: string;
+  billing_cycle: string;
+  mode: "card" | "momo";
+  amount_pesewas: number;
+  credit_applied_pesewas: number;
+  status: string;
+  paystack_plan_code: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+export interface JobRow {
+  id: string;
+  kind: string;
+  payload: Record<string, unknown>;
+  status: string;
+  run_at: string;
+  attempts: number;
+  max_attempts: number;
+  last_error: string | null;
+}

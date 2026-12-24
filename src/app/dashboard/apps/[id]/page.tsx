@@ -1,0 +1,186 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ActionButton } from "@/components/ActionButton";
+import { AutoRefresh } from "@/components/AutoRefresh";
+import { CopyField } from "@/components/CopyField";
+import { DomainManager } from "@/components/DomainManager";
+import { EnvManager } from "@/components/EnvManager";
+import { requireUser } from "@/lib/auth";
+import { getAppLogs, getDeployment } from "@/lib/coolify";
+import { query } from "@/lib/db";
+import { appBaseDomain } from "@/lib/settings";
+import { BUSY_STATUSES, statusBadge } from "@/lib/ui";
+import { getActiveWorkspace, getAppForWorkspace, planFor } from "@/lib/workspaces";
+
+export const dynamic = "force-dynamic";
+
+export default async function AppDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await requireUser();
+  const active = await getActiveWorkspace(user);
+  if (!active) return null;
+  const { workspace, role } = active;
+  const app = await getAppForWorkspace(id, workspace.id);
+  if (!app) notFound();
+
+  const canManage = role === "owner" || role === "admin";
+  const plan = planFor(workspace);
+  const baseDomain = await appBaseDomain();
+  const envs = await query<{ key: string; value: string; is_build: boolean }>("SELECT key, value, is_build FROM app_envs WHERE app_id = $1 ORDER BY key ASC", [app.id]);
+  const busy = BUSY_STATUSES.has(app.status);
+
+  let deployLogs = "";
+  if (app.last_deployment_uuid) {
+    try {
+      const dep = await getDeployment(app.last_deployment_uuid);
+      deployLogs = dep.logText || "";
+    } catch {
+      deployLogs = "";
+    }
+  }
+  let liveLogs = "";
+  if (app.coolify_app_uuid && app.status === "running") {
+    try {
+      const res = await getAppLogs(app.coolify_app_uuid, 200);
+      if (res.ok) liveLogs = res.logs || "";
+    } catch {
+      liveLogs = "";
+    }
+  }
+  const logs = [deployLogs, liveLogs].filter(Boolean).join("\n\n").trim();
+  const badge = statusBadge(app.status);
+
+  return (
+    <div className="space-y-6">
+      {busy && <AutoRefresh intervalMs={4000} />}
+
+      <div>
+        <Link href="/dashboard" className="link text-[13px]">
+          ← Back to apps
+        </Link>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <h2 className="text-[24px] font-bold tracking-tight">{app.name}</h2>
+            <span className={badge.cls}>{badge.label}</span>
+          </div>
+          {canManage && (
+            <div className="flex flex-wrap items-center gap-2">
+              <ActionButton href={`/api/apps/${app.id}/deploy`} label={app.status === "failed" ? "Retry deploy" : "Redeploy"} pendingLabel="Queuing…" className="btn btn-primary btn-sm" />
+              {app.coolify_app_uuid && app.status === "running" && (
+                <ActionButton href={`/api/apps/${app.id}/action`} body={{ action: "stop" }} label="Stop" pendingLabel="Stopping…" className="btn btn-sm" />
+              )}
+              {app.coolify_app_uuid && (app.status === "stopped" || app.status === "suspended") && (
+                <ActionButton href={`/api/apps/${app.id}/action`} body={{ action: "start" }} label="Start" pendingLabel="Starting…" className="btn btn-sm" />
+              )}
+              <ActionButton
+                href={`/api/apps/${app.id}`}
+                method="DELETE"
+                label="Delete"
+                pendingLabel="Deleting…"
+                className="btn btn-danger btn-sm"
+                confirm={`Delete ${app.name}? This stops the app and removes its configuration.`}
+                redirectTo="/dashboard"
+              />
+            </div>
+          )}
+        </div>
+        <p className="mt-1 text-[13px] text-[#8394b3]">
+          {app.repo_url.replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\.git$/, "")} · branch {app.branch} · {app.build_pack} · port {app.port}
+        </p>
+      </div>
+
+      {app.status === "failed" && app.last_error && (
+        <div className="error-box">
+          <div className="font-semibold">Last error</div>
+          <pre className="mono mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-[12px]">{app.last_error}</pre>
+        </div>
+      )}
+      {app.status === "suspended" && (
+        <div className="warn-box text-[13.5px]">
+          This app was suspended because the workspace is suspended.{" "}
+          <Link href="/dashboard/billing" className="link">
+            Pay your balance
+          </Link>{" "}
+          to bring it back online.
+        </div>
+      )}
+
+      {app.url && (
+        <div className="card card-tight space-y-2">
+          <CopyField label="Live URL" value={app.url} />
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="card card-tight">
+          <div className="text-[12px] uppercase tracking-wider text-[#7f90ae]">Resources</div>
+          <div className="mt-1 text-[15px] font-semibold">{plan.memoryMb} MB RAM · {plan.cpus} vCPU</div>
+          <div className="mt-1 text-[12px] text-[#8394b3]">Limits from your {plan.name} plan</div>
+        </div>
+        <div className="card card-tight">
+          <div className="text-[12px] uppercase tracking-wider text-[#7f90ae]">Repository</div>
+          <div className="mono mt-1 truncate text-[13px] text-[#dbe6fb]">{app.repo_url.replace(/^https?:\/\//, "")}</div>
+          <div className="mt-1 text-[12px] text-[#8394b3]">branch {app.branch}</div>
+        </div>
+        <div className="card card-tight">
+          <div className="text-[12px] uppercase tracking-wider text-[#7f90ae]">Deployment</div>
+          <div className="mt-1 text-[13px] font-medium">{app.last_deployment_status || "—"}</div>
+          <div className="mt-1 text-[12px] text-[#8394b3]">Updated {new Date(app.updated_at).toLocaleString()}</div>
+        </div>
+      </div>
+
+      <section className="card space-y-4">
+        <div>
+          <h3 className="text-[16px] font-semibold">Environment variables</h3>
+          <p className="mt-1 text-[13px] text-[#94a3bd]">Secrets are injected into the container at build or runtime.</p>
+        </div>
+        {canManage ? (
+          <EnvManager appId={app.id} envs={envs.map((e) => ({ key: e.key, value: e.value, buildTime: e.is_build }))} />
+        ) : (
+          <p className="text-[13px] text-[#94a3bd]">Only owners and admins can view or edit environment variables.</p>
+        )}
+      </section>
+
+      <section className="card space-y-4">
+        <div>
+          <h3 className="text-[16px] font-semibold">Custom domains</h3>
+          <p className="mt-1 text-[13px] text-[#94a3bd]">
+            {plan.customDomains === 0 ? "Custom domains start on the Starter plan." : `${app.custom_domains.length} of ${plan.customDomains} custom domain${plan.customDomains === 1 ? "" : "s"} used on ${plan.name}.`}
+          </p>
+        </div>
+        {canManage ? (
+          plan.customDomains === 0 ? (
+            <div className="warn-box text-[13px]">
+              Your {plan.name} plan doesn&apos;t include custom domains.{" "}
+              <Link href="/dashboard/billing" className="link">
+                Upgrade to Starter or higher
+              </Link>{" "}
+              to attach your own domain.
+            </div>
+          ) : (
+            <DomainManager appId={app.id} domains={app.custom_domains} baseDomain={baseDomain} />
+          )
+        ) : (
+          <p className="text-[13px] text-[#94a3bd]">{app.custom_domains.length ? app.custom_domains.join(", ") : "No custom domains."}</p>
+        )}
+      </section>
+
+      <section className="card space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-[16px] font-semibold">Build &amp; runtime logs</h3>
+            <p className="mt-1 text-[13px] text-[#94a3bd]">Latest build output followed by recent container logs.</p>
+          </div>
+          <Link href={`/dashboard/apps/${app.id}`} className="btn btn-sm">
+            Refresh
+          </Link>
+        </div>
+        {logs ? (
+          <pre className="codeblock max-h-[420px] overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed">{logs}</pre>
+        ) : (
+          <p className="text-[13px] text-[#94a3bd]">No logs yet. Logs appear once a build has run or the app is running.</p>
+        )}
+      </section>
+    </div>
+  );
+}

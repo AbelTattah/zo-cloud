@@ -1,0 +1,184 @@
+import Link from "next/link";
+import { ActionButton } from "@/components/ActionButton";
+import { AdminSettingsForm } from "@/components/AdminSettingsForm";
+import { CopyField } from "@/components/CopyField";
+import { Logo } from "@/components/Logo";
+import { requireAdmin } from "@/lib/auth";
+import { query } from "@/lib/db";
+import { appUrl, getSetting } from "@/lib/settings";
+import { fmtDateTime, fmtGhs } from "@/lib/ui";
+import type { PaymentRow } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+const KEYS = [
+  "GITHUB_CLIENT_ID",
+  "GITHUB_CLIENT_SECRET",
+  "PAYSTACK_SECRET_KEY",
+  "PAYSTACK_PLAN_STARTER_MONTHLY",
+  "PAYSTACK_PLAN_STARTER_ANNUAL",
+  "PAYSTACK_PLAN_PRO_MONTHLY",
+  "PAYSTACK_PLAN_PRO_ANNUAL",
+  "PAYSTACK_PLAN_TEAM_MONTHLY",
+  "PAYSTACK_PLAN_TEAM_ANNUAL",
+  "PAYSTACK_WEBHOOK_RELAY_URL",
+  "TRIAL_REQUIRE_GITHUB",
+  "APP_URL",
+  "APP_BASE_DOMAIN",
+];
+const SECRETS = new Set(["GITHUB_CLIENT_SECRET", "PAYSTACK_SECRET_KEY"]);
+
+export default async function AdminPage() {
+  await requireAdmin();
+  const base = await appUrl();
+  const initial: Record<string, string | null> = {};
+  for (const k of KEYS) {
+    const v = await getSetting(k).catch(() => null);
+    initial[k] = SECRETS.has(k) ? (v ? "•••• saved" : null) : v;
+  }
+
+  const [workspaces, payments, jobs] = await Promise.all([
+    query<{ id: string; name: string; slug: string; subscription_status: string; plan_code: string; created_at: string; apps: string }>(
+      `SELECT w.id, w.name, w.slug, w.subscription_status, w.plan_code, w.created_at,
+              (SELECT count(*)::text FROM apps a WHERE a.workspace_id = w.id AND a.status <> 'deleted') AS apps
+         FROM workspaces w ORDER BY w.created_at DESC LIMIT 15`,
+    ),
+    query<PaymentRow>("SELECT * FROM payments ORDER BY created_at DESC LIMIT 10"),
+    query<{ kind: string; status: string; attempts: number; last_error: string | null; created_at: string }>(
+      "SELECT kind, status, attempts, last_error, created_at FROM jobs ORDER BY created_at DESC LIMIT 12",
+    ),
+  ]);
+
+  return (
+    <div className="min-h-screen bg-[#061025] text-[#f4f7ff]">
+      <header className="border-b border-white/10">
+        <div className="container-x flex items-center justify-between py-4">
+          <Link href="/">
+            <Logo />
+          </Link>
+          <div className="flex items-center gap-2">
+            <span className="badge badge-orange">Admin</span>
+            <Link href="/dashboard" className="btn btn-sm">
+              Dashboard
+            </Link>
+          </div>
+        </div>
+      </header>
+      <main className="container-x max-w-[1100px] space-y-7 py-8">
+        <div>
+          <h1 className="text-[26px] font-bold tracking-tight">Platform admin</h1>
+          <p className="mt-1 text-[13.5px] text-[#94a3bd]">Settings saved here override environment variables. Secrets are encrypted at rest.</p>
+        </div>
+
+        <section className="card space-y-4">
+          <h2 className="text-[17px] font-semibold">Integration URLs</h2>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <CopyField label="Paystack webhook URL" value={`${base}/api/webhooks/paystack`} />
+            <CopyField label="GitHub OAuth callback URL" value={`${base}/api/auth/github/callback`} />
+            <CopyField label="Public status page" value={`${base}/status`} mono={false} />
+          </div>
+          <p className="text-[12.5px] leading-relaxed text-[#7f90ae]">
+            Point your Paystack account webhook at the webhook URL above. Events that don&apos;t belong to Zo Cloud plans are relayed byte-for-byte (with the original signature) to the relay URL in the settings below, so the existing FlyerPro AI webhook keeps working.
+          </p>
+        </section>
+
+        <section className="card space-y-4">
+          <h2 className="text-[17px] font-semibold">Settings</h2>
+          <AdminSettingsForm initial={initial} />
+        </section>
+
+        <section className="card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[17px] font-semibold">Reconciler</h2>
+              <p className="mt-1 text-[13px] text-[#94a3bd]">Runs automatically every minute: trial expiry, grace periods, renewal reminders, suspensions and dedicated node sync.</p>
+            </div>
+            <ActionButton href="/api/admin/reconcile" label="Run reconciler now" pendingLabel="Running…" className="btn btn-sm" />
+          </div>
+        </section>
+
+        <section className="card space-y-3">
+          <h2 className="text-[17px] font-semibold">Workspaces</h2>
+          <div className="overflow-x-auto rounded-xl border border-white/10">
+            <table className="w-full text-left text-[13px]">
+              <thead className="bg-white/[0.03] text-[12px] uppercase tracking-wider text-[#7f90ae]">
+                <tr>
+                  <th className="px-3 py-2.5 font-medium">Workspace</th>
+                  <th className="px-3 py-2.5 font-medium">Plan</th>
+                  <th className="px-3 py-2.5 font-medium">Status</th>
+                  <th className="px-3 py-2.5 font-medium">Apps</th>
+                  <th className="px-3 py-2.5 font-medium">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {workspaces.map((w) => (
+                  <tr key={w.id} className="border-t border-white/10">
+                    <td className="px-3 py-2.5">
+                      <div className="font-medium text-[#dbe6fb]">{w.name}</div>
+                      <div className="mono text-[11.5px] text-[#7f90ae]">{w.slug}</div>
+                    </td>
+                    <td className="px-3 py-2.5 text-[#a9b6d0]">{w.plan_code}</td>
+                    <td className="px-3 py-2.5">
+                      <span className={w.subscription_status === "active" ? "badge badge-green" : w.subscription_status === "trialing" ? "badge badge-orange" : w.subscription_status === "past_due" || w.subscription_status === "suspended" ? "badge badge-red" : "badge"}>{w.subscription_status}</span>
+                    </td>
+                    <td className="px-3 py-2.5 text-[#a9b6d0]">{w.apps}</td>
+                    <td className="px-3 py-2.5 text-[#a9b6d0]">{fmtDateTime(w.created_at)}</td>
+                  </tr>
+                ))}
+                {workspaces.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-4 text-[#94a3bd]">No workspaces yet.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section className="card space-y-3">
+            <h2 className="text-[17px] font-semibold">Recent payments</h2>
+            {payments.length === 0 ? (
+              <p className="text-[13px] text-[#94a3bd]">No payments yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {payments.map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2 text-[12.5px]">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium text-[#dbe6fb]">{p.plan_code} · {p.billing_cycle} · {p.mode}</div>
+                      <div className="mono truncate text-[11.5px] text-[#7f90ae]">{p.reference}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-medium">{fmtGhs(p.amount_pesewas)}</div>
+                      <div className={p.status === "success" ? "text-[#34d399]" : "text-[#fbbf24]"}>{p.status}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="card space-y-3">
+            <h2 className="text-[17px] font-semibold">Recent jobs</h2>
+            {jobs.length === 0 ? (
+              <p className="text-[13px] text-[#94a3bd]">No jobs yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {jobs.map((j, i) => (
+                  <div key={i} className="rounded-xl border border-white/10 px-3 py-2 text-[12.5px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="mono text-[#dbe6fb]">{j.kind}</span>
+                      <span className={j.status === "done" || j.status === "completed" ? "badge badge-green" : j.status === "failed" ? "badge badge-red" : "badge badge-amber"}>{j.status}</span>
+                    </div>
+                    {j.last_error && <div className="mt-1 line-clamp-2 text-[11.5px] text-[#fca5a5]">{j.last_error}</div>}
+                    <div className="mt-1 text-[11.5px] text-[#7f90ae]">{fmtDateTime(j.created_at)} · attempts {j.attempts}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}
