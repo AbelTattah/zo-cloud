@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getApiContext, isOwner } from "@/lib/api-auth";
+import { logAudit } from "@/lib/audit";
 import { query } from "@/lib/db";
-import { isSameOrigin, jsonError, readJson } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { disableSubscription, enableSubscription } from "@/lib/paystack";
 
 export const runtime = "nodejs";
@@ -22,6 +23,16 @@ export async function POST(req: Request) {
       }
     }
     await query("UPDATE workspaces SET cancel_at_period_end = true, updated_at = now() WHERE id = $1", [ws.id]);
+    await logAudit({
+      workspaceId: ws.id,
+      userId: ctx.user.id,
+      actorEmail: ctx.user.email,
+      action: "billing.cancel",
+      targetType: "workspace",
+      targetId: ws.id,
+      detail: { plan: ws.plan_code },
+      ip: clientIp(req),
+    });
     return NextResponse.json({ ok: true, note: "Your plan stays active until the end of the current period." });
   }
   if (body?.action === "resume") {
@@ -33,6 +44,16 @@ export async function POST(req: Request) {
       }
     }
     await query("UPDATE workspaces SET cancel_at_period_end = false, updated_at = now() WHERE id = $1", [ws.id]);
+    await logAudit({
+      workspaceId: ws.id,
+      userId: ctx.user.id,
+      actorEmail: ctx.user.email,
+      action: "billing.resume",
+      targetType: "workspace",
+      targetId: ws.id,
+      detail: { plan: ws.plan_code },
+      ip: clientIp(req),
+    });
     return NextResponse.json({ ok: true, note: "Renewal is back on." });
   }
   return jsonError("Unknown action");

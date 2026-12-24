@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
 import { isValidEmail, normalizeEmail } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import { randomToken } from "@/lib/crypto";
 import { one, query } from "@/lib/db";
-import { isSameOrigin, jsonError, readJson } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { enqueue } from "@/lib/queue";
 import { appUrl } from "@/lib/settings";
 import { countPendingInvites, countSeats, planFor } from "@/lib/workspaces";
@@ -28,10 +29,20 @@ export async function POST(req: Request) {
     return jsonError(`Your ${plan.name} plan includes ${plan.seats} seat${plan.seats === 1 ? "" : "s"}. Upgrade to invite more people.`, 402);
   }
   const token = randomToken(24);
-  await query(
-    "INSERT INTO workspace_invites (workspace_id, email, role, token, invited_by, expires_at) VALUES ($1, $2, 'member', $3, $4, now() + interval '7 days')",
+  const inserted = await query<{ id: string }>(
+    "INSERT INTO workspace_invites (workspace_id, email, role, token, invited_by, expires_at) VALUES ($1, $2, 'member', $3, $4, now() + interval '7 days') RETURNING id",
     [ctx.workspace.id, email, token, ctx.user.id],
   );
+  await logAudit({
+    workspaceId: ctx.workspace.id,
+    userId: ctx.user.id,
+    actorEmail: ctx.user.email,
+    action: "team.invite",
+    targetType: "invite",
+    targetId: inserted[0]?.id ?? null,
+    detail: { email },
+    ip: clientIp(req),
+  });
   const base = await appUrl();
   const inviteUrl = `${base}/invite/${token}`;
   await enqueue("send_email", {

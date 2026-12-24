@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
+import { logAudit } from "@/lib/audit";
 import { query } from "@/lib/db";
-import { isSameOrigin, jsonError } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError } from "@/lib/http";
 import { enqueue } from "@/lib/queue";
 import { getAppForWorkspace, isUsableWorkspace, subscriptionBlocker } from "@/lib/workspaces";
 
@@ -21,5 +22,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   } else {
     await enqueue("provision_app", { appId: app.id });
   }
+  await logAudit({
+    workspaceId: api.workspace.id,
+    userId: api.user.id,
+    actorEmail: api.user.email,
+    action: "app.deploy",
+    targetType: "app",
+    targetId: app.id,
+    detail: { name: app.name },
+    ip: clientIp(req),
+  });
   return NextResponse.json({ ok: true });
 }

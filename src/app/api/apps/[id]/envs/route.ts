@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
+import { logAudit } from "@/lib/audit";
 import { deleteEnvByKey, setEnv } from "@/lib/coolify";
 import { one, query } from "@/lib/db";
-import { isSameOrigin, jsonError, readJson } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { enqueue } from "@/lib/queue";
 import { getAppForWorkspace } from "@/lib/workspaces";
 
@@ -37,6 +38,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     [app.id, key, value, isBuild],
   );
   await redeploy(app.id, app.coolify_app_uuid);
+  await logAudit({
+    workspaceId: api.workspace.id,
+    userId: api.user.id,
+    actorEmail: api.user.email,
+    action: "env.set",
+    targetType: "app",
+    targetId: app.id,
+    detail: { app: app.name, key, isBuild },
+    ip: clientIp(req),
+  });
   return NextResponse.json({ ok: true, note: "Saved. The app is redeploying to apply the change." });
 }
 
@@ -59,5 +70,15 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   }
   await query("DELETE FROM app_envs WHERE app_id = $1 AND key = $2", [app.id, key]);
   await redeploy(app.id, app.coolify_app_uuid);
+  await logAudit({
+    workspaceId: api.workspace.id,
+    userId: api.user.id,
+    actorEmail: api.user.email,
+    action: "env.delete",
+    targetType: "app",
+    targetId: app.id,
+    detail: { app: app.name, key },
+    ip: clientIp(req),
+  });
   return NextResponse.json({ ok: true, note: "Removed. The app is redeploying to apply the change." });
 }

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
+import { logAudit } from "@/lib/audit";
 import { stopApplication, startApplication } from "@/lib/coolify";
 import { query } from "@/lib/db";
-import { isSameOrigin, jsonError, readJson } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { getAppForWorkspace, isUsableWorkspace, subscriptionBlocker } from "@/lib/workspaces";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -26,5 +27,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   } else {
     return jsonError("Unknown action");
   }
+  await logAudit({
+    workspaceId: api.workspace.id,
+    userId: api.user.id,
+    actorEmail: api.user.email,
+    action: `app.${action}`,
+    targetType: "app",
+    targetId: app.id,
+    detail: { name: app.name },
+    ip: clientIp(req),
+  });
   return NextResponse.json({ ok: true });
 }

@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createSession, getCurrentUser, normalizeEmail } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import { encryptSecret } from "@/lib/crypto";
 import { one, query, withTransaction } from "@/lib/db";
 import { exchangeGithubCode, fetchGithubPrimaryEmail, fetchGithubUser } from "@/lib/github";
+import { clientIp } from "@/lib/http";
 import { appUrl, getGithubOAuth } from "@/lib/settings";
 import type { UserRow } from "@/lib/types";
 import { createWorkspaceForUser, setActiveWorkspace } from "@/lib/workspaces";
@@ -44,6 +46,15 @@ export async function GET(req: Request) {
         "UPDATE users SET github_id = $2, github_login = $3, github_token = $4, github_connected_at = now() WHERE id = $1",
         [me.id, githubId, ghUser.login, encryptedToken],
       );
+      await logAudit({
+        userId: me.id,
+        actorEmail: me.email,
+        action: "auth.github_link",
+        targetType: "user",
+        targetId: me.id,
+        detail: { github: ghUser.login },
+        ip: clientIp(req),
+      });
       return NextResponse.redirect(`${base}/dashboard/settings?github=connected`);
     }
 
@@ -80,6 +91,15 @@ export async function GET(req: Request) {
       await setActiveWorkspace(ws.id);
     }
     await createSession(user.id);
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: "auth.login",
+      targetType: "user",
+      targetId: user.id,
+      detail: { method: "github", github: ghUser.login },
+      ip: clientIp(req),
+    });
     return NextResponse.redirect(`${base}/dashboard`);
   } catch (err) {
     console.error("github oauth failed", err);

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import { one, query, withTransaction } from "@/lib/db";
-import { isSameOrigin, jsonError, readJson } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { setActiveWorkspace } from "@/lib/workspaces";
 
 export async function POST(req: Request) {
@@ -25,5 +26,15 @@ export async function POST(req: Request) {
     await client.query("UPDATE workspace_invites SET accepted_at = now() WHERE id = $1", [invite.id]);
   });
   await setActiveWorkspace(invite.workspace_id);
+  await logAudit({
+    workspaceId: invite.workspace_id,
+    userId: user.id,
+    actorEmail: user.email,
+    action: "team.invite_accept",
+    targetType: "invite",
+    targetId: invite.id,
+    detail: { email: invite.email },
+    ip: clientIp(req),
+  });
   return NextResponse.json({ ok: true, redirect: "/dashboard" });
 }

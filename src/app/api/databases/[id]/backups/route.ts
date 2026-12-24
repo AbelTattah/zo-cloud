@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
+import { logAudit } from "@/lib/audit";
 import {
   createDatabaseBackupSchedule,
   deleteDatabaseBackupSchedule,
@@ -7,7 +8,7 @@ import {
   updateDatabaseBackupSchedule,
 } from "@/lib/coolify";
 import { one } from "@/lib/db";
-import { isSameOrigin, jsonError, readJson } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import type { DatabaseRow } from "@/lib/types";
 import { planFor } from "@/lib/workspaces";
 
@@ -29,6 +30,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   try {
     if (action === "schedule") {
       await createDatabaseBackupSchedule(db.coolify_db_uuid, DEFAULT_FREQUENCY);
+      await logAudit({
+        workspaceId: api.workspace.id,
+        userId: api.user.id,
+        actorEmail: api.user.email,
+        action: "backup.schedule",
+        targetType: "database",
+        targetId: db.id,
+        detail: { name: db.name },
+        ip: clientIp(req),
+      });
       return NextResponse.json({ ok: true, note: "Daily backups at 02:00 UTC are on (7 kept)." });
     }
     if (action === "run") {
@@ -43,6 +54,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       } else {
         await createDatabaseBackupSchedule(db.coolify_db_uuid, DEFAULT_FREQUENCY, true);
       }
+      await logAudit({
+        workspaceId: api.workspace.id,
+        userId: api.user.id,
+        actorEmail: api.user.email,
+        action: "backup.run",
+        targetType: "database",
+        targetId: db.id,
+        detail: { name: db.name },
+        ip: clientIp(req),
+      });
       return NextResponse.json({ ok: true, note: "Backup started. It usually finishes in under a minute." });
     }
     if (action === "delete") {
@@ -51,6 +72,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       const backups = await listDatabaseBackups(db.coolify_db_uuid);
       if (!backups.some((b) => b.uuid === backupUuid)) return jsonError("Backup schedule not found", 404);
       await deleteDatabaseBackupSchedule(db.coolify_db_uuid, backupUuid);
+      await logAudit({
+        workspaceId: api.workspace.id,
+        userId: api.user.id,
+        actorEmail: api.user.email,
+        action: "backup.delete",
+        targetType: "database",
+        targetId: db.id,
+        detail: { name: db.name, backupUuid },
+        ip: clientIp(req),
+      });
       return NextResponse.json({ ok: true });
     }
     return jsonError("Unknown backup action");

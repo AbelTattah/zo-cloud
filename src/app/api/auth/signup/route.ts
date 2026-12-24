@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSession, hashPassword, isValidEmail, normalizeEmail } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import { one, query, withTransaction } from "@/lib/db";
 import { clientIp, isSameOrigin, jsonError, rateLimit, readJson } from "@/lib/http";
 import type { UserRow, WorkspaceRow } from "@/lib/types";
@@ -45,6 +46,16 @@ export async function POST(req: Request) {
         await query("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING", [invite.workspace_id, result.id]);
         await query("UPDATE workspace_invites SET accepted_at = now() WHERE id = $1", [invite.id]);
         await setActiveWorkspace(invite.workspace_id);
+        await logAudit({
+          workspaceId: invite.workspace_id,
+          userId: result.id,
+          actorEmail: result.email,
+          action: "team.invite_accept",
+          targetType: "invite",
+          targetId: invite.id,
+          detail: { email: invite.email },
+          ip: clientIp(req),
+        });
         return NextResponse.json({ ok: true, redirect: "/dashboard" });
       }
     }
@@ -58,6 +69,16 @@ export async function POST(req: Request) {
       }
     }
     await setActiveWorkspace(ws.id);
+    await logAudit({
+      workspaceId: ws.id,
+      userId: result.id,
+      actorEmail: result.email,
+      action: "auth.signup",
+      targetType: "workspace",
+      targetId: ws.id,
+      detail: { workspace: ws.name },
+      ip: clientIp(req),
+    });
     return NextResponse.json({ ok: true, redirect: "/dashboard" });
   } catch (err) {
     console.error("signup failed", err);

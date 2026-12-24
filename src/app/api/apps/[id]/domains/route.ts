@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
+import { logAudit } from "@/lib/audit";
 import { updateApplication } from "@/lib/coolify";
 import { one, query } from "@/lib/db";
-import { isSameOrigin, jsonError, readJson } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { enqueue } from "@/lib/queue";
 import { appBaseDomain } from "@/lib/settings";
 import { getAppForWorkspace, planFor } from "@/lib/workspaces";
@@ -53,6 +54,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     await query("UPDATE apps SET status = 'deploying', updated_at = now() WHERE id = $1", [app.id]);
     await enqueue("deploy_app", { appId: app.id });
   }
+  await logAudit({
+    workspaceId: api.workspace.id,
+    userId: api.user.id,
+    actorEmail: api.user.email,
+    action: "domain.add",
+    targetType: "app",
+    targetId: app.id,
+    detail: { app: app.name, domain },
+    ip: clientIp(req),
+  });
   return NextResponse.json({ ok: true });
 }
 
@@ -79,5 +90,15 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     await query("UPDATE apps SET status = 'deploying', updated_at = now() WHERE id = $1", [app.id]);
     await enqueue("deploy_app", { appId: app.id });
   }
+  await logAudit({
+    workspaceId: api.workspace.id,
+    userId: api.user.id,
+    actorEmail: api.user.email,
+    action: "domain.remove",
+    targetType: "app",
+    targetId: app.id,
+    detail: { app: app.name, domain },
+    ip: clientIp(req),
+  });
   return NextResponse.json({ ok: true });
 }

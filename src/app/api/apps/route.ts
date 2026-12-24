@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
+import { logAudit } from "@/lib/audit";
 import { query, withTransaction } from "@/lib/db";
-import { isSameOrigin, jsonError, readJson } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { enqueue } from "@/lib/queue";
 import type { AppRow } from "@/lib/types";
 import { countApps, isUsableWorkspace, randomSuffix, subscriptionBlocker, getWorkspaceRole } from "@/lib/workspaces";
@@ -123,6 +124,16 @@ export async function POST(req: Request) {
       return created;
     });
     await enqueue("provision_app", { appId: app.id });
+    await logAudit({
+      workspaceId: workspace.id,
+      userId: ctx.user.id,
+      actorEmail: ctx.user.email,
+      action: "app.create",
+      targetType: "app",
+      targetId: app.id,
+      detail: { name, repoUrl, branch, buildPack, port, envCount: envs.length },
+      ip: clientIp(req),
+    });
     return NextResponse.json({ ok: true, appId: app.id, redirect: `/dashboard/apps/${app.id}` });
   } catch (err) {
     console.error("create app failed", err);

@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
+import { logAudit } from "@/lib/audit";
 import { query, withTransaction } from "@/lib/db";
-import { isSameOrigin, jsonError, readJson } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { enqueue } from "@/lib/queue";
 import type { DatabaseRow } from "@/lib/types";
 import { countDatabases, isUsableWorkspace, planFor, randomSuffix, subscriptionBlocker } from "@/lib/workspaces";
@@ -52,5 +53,15 @@ export async function POST(req: Request) {
     return res.rows[0];
   });
   await enqueue("provision_database", { dbId: db.id });
+  await logAudit({
+    workspaceId: ctx.workspace.id,
+    userId: ctx.user.id,
+    actorEmail: ctx.user.email,
+    action: "database.create",
+    targetType: "database",
+    targetId: db.id,
+    detail: { name, subdomain },
+    ip: clientIp(req),
+  });
   return NextResponse.json({ ok: true, dbId: db.id, redirect: `/dashboard/databases/${db.id}` });
 }

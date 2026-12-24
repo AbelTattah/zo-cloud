@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { isSameOrigin, jsonError, readJson } from "@/lib/http";
+import { logAudit } from "@/lib/audit";
+import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { getSetting, setSetting } from "@/lib/settings";
 
 const ALLOWED_KEYS = [
@@ -28,8 +29,10 @@ export async function POST(req: Request) {
   if (!user.is_admin) return jsonError("Admin only", 403);
   const body = await readJson<Record<string, unknown>>(req);
   if (!body) return jsonError("Invalid request");
+  const changedKeys: string[] = [];
   for (const key of ALLOWED_KEYS) {
     if (!(key in body)) continue;
+    changedKeys.push(key);
     const raw = body[key];
     let value: string | null;
     if (SECRET_KEYS.has(key)) {
@@ -47,6 +50,14 @@ export async function POST(req: Request) {
     }
     await setSetting(key, value);
   }
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "admin.settings_update",
+    targetType: "settings",
+    detail: { keys: changedKeys },
+    ip: clientIp(req),
+  });
   return NextResponse.json({ ok: true });
 }
 

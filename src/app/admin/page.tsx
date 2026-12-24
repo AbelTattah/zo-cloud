@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ActionButton } from "@/components/ActionButton";
+import { AdminNav } from "@/components/AdminNav";
 import { AdminSettingsForm } from "@/components/AdminSettingsForm";
 import { CopyField } from "@/components/CopyField";
 import { Logo } from "@/components/Logo";
@@ -52,10 +53,13 @@ export default async function AdminPage() {
   return (
     <div className="min-h-screen bg-[#f4f5f8] text-[#0c1530]">
       <header className="border-b border-[#dfe2ea] bg-white">
-        <div className="container-x flex items-center justify-between py-4">
-          <Link href="/">
-            <Logo className="h-10 w-auto" />
-          </Link>
+        <div className="container-x flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link href="/">
+              <Logo className="h-10 w-auto" />
+            </Link>
+            <AdminNav />
+          </div>
           <div className="flex items-center gap-2">
             <span className="badge badge-orange">Admin</span>
             <Link href="/dashboard" className="btn btn-sm">

@@ -110,3 +110,38 @@ export interface JobRow {
   max_attempts: number;
   last_error: string | null;
 }
+
+export interface SupportTicketRow {
+  id: string;
+  workspace_id: string;
+  user_id: string | null;
+  subject: string;
+  category: string;
+  priority: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupportMessageRow {
+  id: string;
+  ticket_id: string;
+  user_id: string | null;
+  author_role: "user" | "admin" | "system";
+  author_name: string | null;
+  body: string;
+  created_at: string;
+}
+
+export interface AuditLogRow {
+  id: string;
+  workspace_id: string | null;
+  user_id: string | null;
+  actor_email: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  detail: Record<string, unknown>;
+  ip: string | null;
+  created_at: string;
+}

@@ -12,6 +12,8 @@ const NAV: NavItem[] = [
   { href: "/dashboard/databases", label: "Databases", match: (p) => p.startsWith("/dashboard/databases") },
   { href: "/dashboard/team", label: "Team", match: (p) => p.startsWith("/dashboard/team") },
   { href: "/dashboard/billing", label: "Billing & plan", match: (p) => p.startsWith("/dashboard/billing") },
+  { href: "/dashboard/support", label: "Support", match: (p) => p.startsWith("/dashboard/support") },
+  { href: "/dashboard/activity", label: "Activity", match: (p) => p.startsWith("/dashboard/activity") },
   { href: "/dashboard/settings", label: "Settings", match: (p) => p.startsWith("/dashboard/settings") },
 ];
 

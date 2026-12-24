@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getApiContext, isOwner } from "@/lib/api-auth";
+import { logAudit } from "@/lib/audit";
 import { BillingError, startTrial } from "@/lib/billing";
-import { isSameOrigin, jsonError } from "@/lib/http";
+import { clientIp, isSameOrigin, jsonError } from "@/lib/http";
 
 export const runtime = "nodejs";
 
@@ -12,6 +13,15 @@ export async function POST(req: Request) {
   if (!isOwner(ctx.role)) return jsonError("Only the workspace owner can start the trial", 403);
   try {
     await startTrial(ctx.workspace.id, ctx.user);
+    await logAudit({
+      workspaceId: ctx.workspace.id,
+      userId: ctx.user.id,
+      actorEmail: ctx.user.email,
+      action: "billing.trial_start",
+      targetType: "workspace",
+      targetId: ctx.workspace.id,
+      ip: clientIp(req),
+    });
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof BillingError) return jsonError(err.message, err.status);
