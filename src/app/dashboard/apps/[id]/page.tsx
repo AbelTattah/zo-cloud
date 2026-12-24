@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/ActionButton";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { RefreshButton } from "@/components/RefreshButton";
 import { CopyField } from "@/components/CopyField";
 import { DomainManager } from "@/components/DomainManager";
 import { EnvManager } from "@/components/EnvManager";
@@ -78,7 +79,9 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
                 label="Delete"
                 pendingLabel="Deleting…"
                 className="btn btn-danger btn-sm"
-                confirm={`Delete ${app.name}? This stops the app and removes its configuration.`}
+                confirm={`Delete ${app.name}? This stops the app and removes its configuration. This cannot be undone.`}
+                confirmTitle="Delete app"
+                confirmLabel="Delete app"
                 redirectTo="/dashboard"
               />
             </div>
@@ -171,9 +174,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
             <h3 className="font-display text-[17px] font-bold text-[#07080c]">Build &amp; runtime logs</h3>
             <p className="mt-1 text-[13px] text-[#5d657a]">Latest build output followed by recent container logs.</p>
           </div>
-          <Link href={`/dashboard/apps/${app.id}`} className="btn btn-sm">
-            Refresh
-          </Link>
+          <RefreshButton />
         </div>
         {logs ? (
           <pre className="codeblock max-h-[420px] overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed">{logs}</pre>

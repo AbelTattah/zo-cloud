@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/ActionButton";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { RefreshButton } from "@/components/RefreshButton";
 import { CopyField } from "@/components/CopyField";
 import { requireUser } from "@/lib/auth";
 import { listDatabaseBackups } from "@/lib/coolify";
@@ -57,14 +58,16 @@ export default async function DatabaseDetailPage({ params }: { params: Promise<{
           </div>
           {canManage && (
             <div className="flex items-center gap-2">
-              <ActionButton href={`/dashboard/databases/${db.id}`} label="Refresh" className="btn btn-sm" />
+              <RefreshButton />
               <ActionButton
                 href={`/api/databases/${db.id}`}
                 method="DELETE"
                 label="Delete"
                 pendingLabel="Deleting…"
                 className="btn btn-danger btn-sm"
-                confirm={`Delete database ${db.name}? All data in it will be lost.`}
+                confirm={`Delete database ${db.name}? All data in it will be lost. This cannot be undone.`}
+                confirmTitle="Delete database"
+                confirmLabel="Delete database"
                 redirectTo="/dashboard/databases"
               />
             </div>
@@ -124,7 +127,9 @@ export default async function DatabaseDetailPage({ params }: { params: Promise<{
                     body={{ action: "delete", backupUuid: schedule.uuid }}
                     label="Turn off schedule"
                     className="btn btn-ghost btn-sm"
-                    confirm="Turn off scheduled backups for this database?"
+                    confirm="Turn off scheduled backups for this database? Existing backups are kept."
+                    confirmTitle="Turn off scheduled backups"
+                    confirmLabel="Turn off schedule"
                   />
                 </>
               ) : (

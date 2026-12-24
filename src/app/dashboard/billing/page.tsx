@@ -74,6 +74,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     label="Cancel at period end"
                     className="btn btn-ghost btn-sm text-[#b91c1c]"
                     confirm="Turn off auto-renew? Your plan stays active until the end of the current period."
+                    confirmTitle="Cancel at period end"
+                    confirmLabel="Turn off auto-renew"
                   />
                 )
               ) : (
@@ -84,6 +86,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     label="Cancel at period end"
                     className="btn btn-ghost btn-sm text-[#b91c1c]"
                     confirm="Turn off renewal? Your plan stays active until the end of the current period."
+                    confirmTitle="Cancel at period end"
+                    confirmLabel="Turn off renewal"
                   />
                 )
               )}

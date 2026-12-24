@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Spinner } from "@/components/Spinner";
 
 function GithubButton({ configured, label }: { configured: boolean; label: string }) {
   if (!configured) {
@@ -32,19 +33,24 @@ export function LoginForm({ githubConfigured, error, next }: { githubConfigured:
     setPending(true);
     setErr(null);
     const fd = new FormData(e.currentTarget);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: fd.get("email"), password: fd.get("password") }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
-    if (!res.ok) {
-      setErr(data.error || "Could not sign in");
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: fd.get("email"), password: fd.get("password") }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
+      if (!res.ok) {
+        setErr(data.error || "Could not sign in");
+        setPending(false);
+        return;
+      }
+      router.replace(next || data.redirect || "/dashboard");
+      router.refresh();
+    } catch {
+      setErr("Network error. Check your connection and try again.");
       setPending(false);
-      return;
     }
-    router.push(next || data.redirect || "/dashboard");
-    router.refresh();
   }
 
   const errorText: Record<string, string> = {
@@ -56,7 +62,7 @@ export function LoginForm({ githubConfigured, error, next }: { githubConfigured:
 
   return (
     <div className="space-y-4">
-      {err && <div className="error-box">{errorText[err] || err}</div>}
+      {err && <div className="error-box" role="alert">{errorText[err] || err}</div>}
       <GithubButton configured={githubConfigured} label="Continue with GitHub" />
       <div className="flex items-center gap-3 py-1">
         <div className="h-px flex-1 bg-[#dfe2ea]" />
@@ -73,7 +79,7 @@ export function LoginForm({ githubConfigured, error, next }: { githubConfigured:
           <input id="login-password" name="password" type="password" required autoComplete="current-password" className="input" placeholder="Your password" />
         </div>
         <button type="submit" disabled={pending} className="btn btn-primary w-full btn-lg">
-          {pending ? "Signing in…" : "Log in"}
+          {pending ? (<><Spinner /> Signing in…</>) : "Log in"}
         </button>
       </form>
       <p className="text-center text-[13px] text-[#5d657a]">
@@ -96,32 +102,37 @@ export function SignupForm({ githubConfigured, referral, invite, email }: { gith
     setPending(true);
     setErr(null);
     const fd = new FormData(e.currentTarget);
-    const res = await fetch("/api/auth/signup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: fd.get("name"),
-        email: fd.get("email"),
-        password: fd.get("password"),
-        referral: fd.get("referral") || undefined,
-        invite: invite || undefined,
-      }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
-    if (!res.ok) {
-      setErr(data.error || "Could not create your account");
+    try {
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: fd.get("name"),
+          email: fd.get("email"),
+          password: fd.get("password"),
+          referral: fd.get("referral") || undefined,
+          invite: invite || undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
+      if (!res.ok) {
+        setErr(data.error || "Could not create your account");
+        setPending(false);
+        return;
+      }
+      router.replace(data.redirect || "/dashboard");
+      router.refresh();
+    } catch {
+      setErr("Network error. Check your connection and try again.");
       setPending(false);
-      return;
     }
-    router.push(data.redirect || "/dashboard");
-    router.refresh();
   }
 
   const ghHref = "/api/auth/github";
 
   return (
     <div className="space-y-4">
-      {err && <div className="error-box">{err}</div>}
+      {err && <div className="error-box" role="alert">{err}</div>}
       {githubConfigured ? (
         <a href={ghHref} className="btn w-full">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -154,7 +165,7 @@ export function SignupForm({ githubConfigured, referral, invite, email }: { gith
         {referral ? <div className="ok-box text-[12.5px]">You were referred by a friend. After your first payment they get GHS 50 credit.</div> : null}
         {invite ? <div className="ok-box text-[12.5px]">You&apos;re accepting a team invite. Sign up with the invited email to join that workspace.</div> : null}
         <button type="submit" disabled={pending} className="btn btn-primary w-full btn-lg">
-          {pending ? "Creating account…" : "Create account"}
+          {pending ? (<><Spinner /> Creating account…</>) : "Create account"}
         </button>
       </form>
       <p className="text-center text-[13px] text-[#5d657a]">

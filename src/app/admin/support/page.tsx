@@ -64,7 +64,7 @@ export default async function AdminSupportPage({ searchParams }: { searchParams:
           </Link>
           {TICKET_STATUSES.map((s) => (
             <Link key={s.value} href={`/admin/support?status=${s.value}`} className={`btn btn-sm ${status === s.value ? "btn-primary" : ""}`}>
-              {s.label} ({countFor(s.value)})
+              {statusLabel(s.value, true)} ({countFor(s.value)})
             </Link>
           ))}
         </div>
@@ -99,7 +99,7 @@ export default async function AdminSupportPage({ searchParams }: { searchParams:
                       <div className="text-[12px]">{t.requester_email || "—"}</div>
                     </td>
                     <td className="px-3 py-2.5"><span className={priorityBadge(t.priority)}>{priorityLabel(t.priority)}</span></td>
-                    <td className="px-3 py-2.5"><span className={statusBadge(t.status)}>{statusLabel(t.status)}</span></td>
+                    <td className="px-3 py-2.5"><span className={statusBadge(t.status)}>{statusLabel(t.status, true)}</span></td>
                     <td className="px-3 py-2.5 text-[#5d657a]">{t.message_count}</td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-[#5d657a]">{fmtDateTime(t.updated_at)}</td>
                     <td className="whitespace-nowrap px-3 py-2.5">
@@ -109,7 +109,7 @@ export default async function AdminSupportPage({ searchParams }: { searchParams:
                 ))}
                 {tickets.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-3 py-6 text-[#5d657a]">No tickets{status ? ` with status "${statusLabel(status)}"` : ""} yet.</td>
+                    <td colSpan={8} className="px-3 py-6 text-[#5d657a]">No tickets{status ? ` with status "${statusLabel(status, true)}"` : ""} yet.</td>
                   </tr>
                 )}
               </tbody>

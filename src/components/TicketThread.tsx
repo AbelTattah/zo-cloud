@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { TICKET_STATUSES } from "@/lib/support";
+import { Spinner } from "@/components/Spinner";
+import { TICKET_STATUSES, statusLabel } from "@/lib/support";
 
 export interface ThreadMessage {
   id: string;
@@ -40,39 +41,49 @@ export function TicketThread({
     if (!reply.trim()) return;
     setPending(true);
     setErr(null);
-    const res = await fetch(`/api/support/tickets/${ticketId}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: reply }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; status?: string };
-    setPending(false);
-    if (!res.ok) {
-      setErr(data.error || "Could not send the reply. Try again.");
-      return;
+    try {
+      const res = await fetch(`/api/support/tickets/${ticketId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: reply }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; status?: string };
+      if (!res.ok) {
+        setErr(data.error || "Could not send the reply. Try again.");
+        setPending(false);
+        return;
+      }
+      setReply("");
+      if (data.status) setCurrentStatus(data.status);
+      router.refresh();
+    } catch {
+      setErr("Network error. Check your connection and try again.");
     }
-    setReply("");
-    if (data.status) setCurrentStatus(data.status);
-    router.refresh();
+    setPending(false);
   }
 
   async function saveStatus() {
     setStatusPending(true);
     setStatusMsg(null);
     setErr(null);
-    const res = await fetch(`/api/support/tickets/${ticketId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: currentStatus }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-    setStatusPending(false);
-    if (!res.ok) {
-      setErr(data.error || "Could not update the status.");
-      return;
+    try {
+      const res = await fetch(`/api/support/tickets/${ticketId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: currentStatus }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setErr(data.error || "Could not update the status.");
+        setStatusPending(false);
+        return;
+      }
+      setStatusMsg("Status updated.");
+      router.refresh();
+    } catch {
+      setErr("Network error. Check your connection and try again.");
     }
-    setStatusMsg("Status updated.");
-    router.refresh();
+    setStatusPending(false);
   }
 
   const closed = currentStatus === "closed";
@@ -98,15 +109,15 @@ export function TicketThread({
         {messages.length === 0 && <div className="text-[13px] text-[#5d657a]">No messages yet.</div>}
       </div>
 
-      {err && <div className="error-box">{err}</div>}
-      {statusMsg && <div className="ok-box">{statusMsg}</div>}
+      {err && <div className="error-box" role="alert">{err}</div>}
+      {statusMsg && <div className="ok-box" role="status">{statusMsg}</div>}
 
       {(!closed || staff) ? (
         <form onSubmit={sendReply} className="card space-y-3">
           <label className="label" htmlFor="ticket-reply">{staff ? "Reply to customer" : "Add a reply"}</label>
           <textarea
             id="ticket-reply"
-            className="textarea"
+            className="textarea font-sans text-[13.5px] leading-relaxed"
             rows={4}
             value={reply}
             onChange={(e) => setReply(e.target.value)}
@@ -115,7 +126,7 @@ export function TicketThread({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-[12px] text-[#5d657a]">Plain text. Never paste secrets or passwords.</span>
             <button type="submit" disabled={pending || !reply.trim()} className="btn btn-primary btn-sm">
-              {pending ? "Sending…" : "Send reply"}
+              {pending ? (<><Spinner /> Sending…</>) : "Send reply"}
             </button>
           </div>
         </form>
@@ -129,11 +140,11 @@ export function TicketThread({
           <div className="flex flex-wrap items-center gap-2">
             <select aria-label="Ticket status" className="select max-w-[220px]" value={currentStatus} onChange={(e) => setCurrentStatus(e.target.value)}>
               {TICKET_STATUSES.map((s) => (
-                <option key={s.value} value={s.value}>{s.label}</option>
+                <option key={s.value} value={s.value}>{statusLabel(s.value, staff)}</option>
               ))}
             </select>
             <button type="button" disabled={statusPending || currentStatus === status} onClick={saveStatus} className="btn btn-sm">
-              {statusPending ? "Saving…" : "Update status"}
+              {statusPending ? (<><Spinner /> Saving…</>) : "Update status"}
             </button>
           </div>
         </div>

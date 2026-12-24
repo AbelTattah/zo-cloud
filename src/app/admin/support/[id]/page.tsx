@@ -52,7 +52,7 @@ export default async function AdminTicketPage({ params }: { params: Promise<{ id
           <Link href="/admin/support" className="link text-[13px]">← All tickets</Link>
           <h1 className="mt-2 font-display text-[26px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">{ticket.subject}</h1>
           <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12.5px] text-[#5d657a]">
-            <span className={statusBadge(ticket.status)}>{statusLabel(ticket.status)}</span>
+            <span className={statusBadge(ticket.status)}>{statusLabel(ticket.status, true)}</span>
             <span className={priorityBadge(ticket.priority)}>{priorityLabel(ticket.priority)} priority</span>
             <span>{categoryLabel(ticket.category)}</span>
           </div>

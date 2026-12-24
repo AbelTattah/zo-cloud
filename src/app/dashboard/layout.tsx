@@ -73,10 +73,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <main className="container-x py-8">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-3 border-b border-[#dfe2ea] pb-5">
             <div>
-              <div className="eyebrow">
+              <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">{workspace.name}</h1>
+              <p className="mt-1.5 text-[13px] text-[#5d657a]">
                 {workspaceStatusLabel(workspace)} · {plan.name}
-              </div>
-              <h1 className="mt-2 font-display text-[28px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">{workspace.name}</h1>
+              </p>
             </div>
             {role !== "owner" && <span className="badge">{role}</span>}
           </div>

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { NavProgress } from "@/components/NavProgress";
 import "./globals.css";
 
 const jakarta = localFont({
@@ -48,7 +49,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${jakarta.variable} ${grotesk.variable} antialiased`}>{children}</body>
+      <body className={`${jakarta.variable} ${grotesk.variable} antialiased`}>
+        <NavProgress />
+        {children}
+      </body>
     </html>
   );
 }

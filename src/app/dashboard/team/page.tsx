@@ -91,7 +91,9 @@ export default async function TeamPage() {
                         method="DELETE"
                         label="Remove"
                         className="btn btn-ghost btn-sm text-[#b91c1c]"
-                        confirm={`Remove ${m.email} from ${workspace.name}?`}
+                        confirm={`Remove ${m.email} from ${workspace.name}? They will lose access to this workspace's apps, databases and billing.`}
+                        confirmTitle="Remove teammate"
+                        confirmLabel="Remove"
                       />
                     )}
                   </td>
@@ -115,7 +117,7 @@ export default async function TeamPage() {
                       Invited {fmtDate(inv.created_at)} · expires {fmtDate(inv.expires_at)}
                     </div>
                   </div>
-                  {canManage && <ActionButton href={`/api/team/invites/${inv.id}`} method="DELETE" label="Revoke" className="btn btn-ghost btn-sm text-[#b91c1c]" confirm={`Revoke invite for ${inv.email}?`} />}
+                  {canManage && <ActionButton href={`/api/team/invites/${inv.id}`} method="DELETE" label="Revoke" className="btn btn-ghost btn-sm text-[#b91c1c]" confirm={`Revoke the pending invite for ${inv.email}? The invite link will stop working.`} confirmTitle="Revoke invite" confirmLabel="Revoke" />}
                 </div>
                 <div className="mt-3">
                   <CopyField label="Invite link" value={`${base}/invite/${inv.token}`} />

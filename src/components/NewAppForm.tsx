@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Spinner } from "@/components/Spinner";
 
 export type RepoOption = { fullName: string; defaultBranch: string; private: boolean };
 
@@ -56,24 +57,29 @@ export function NewAppForm({ repos }: { repos: RepoOption[] }) {
       payload.repoUrl = fd.get("repoUrl");
       payload.branch = fd.get("branch") || "main";
     }
-    const res = await fetch("/api/apps", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
-    if (!res.ok) {
-      setErr(data.error || "Could not create app");
+    try {
+      const res = await fetch("/api/apps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
+      if (!res.ok) {
+        setErr(data.error || "Could not create app");
+        setPending(false);
+        return;
+      }
+      router.replace(data.redirect || "/dashboard");
+      router.refresh();
+    } catch {
+      setErr("Network error. Check your connection and try again.");
       setPending(false);
-      return;
     }
-    router.push(data.redirect || "/dashboard");
-    router.refresh();
   }
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      {err && <div className="error-box">{err}</div>}
+      {err && <div className="error-box" role="alert">{err}</div>}
 
       <div>
         <label className="label" htmlFor="app-name">App name</label>
@@ -173,7 +179,7 @@ export function NewAppForm({ repos }: { repos: RepoOption[] }) {
       </div>
 
       <button type="submit" disabled={pending} className="btn btn-primary btn-lg">
-        {pending ? "Creating app…" : "Create app & deploy"}
+        {pending ? (<><Spinner /> Creating app…</>) : "Create app & deploy"}
       </button>
     </form>
   );

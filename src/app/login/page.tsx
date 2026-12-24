@@ -19,8 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <Logo variant="on-dark" className="h-12 w-auto" />
         </Link>
         <div>
-          <span className="hero-tag">Built in Ghana</span>
-          <h2 className="mt-5 font-display text-[40px] font-bold leading-[1.06] tracking-[-0.03em] text-white">
+          <h2 className="font-display text-[40px] font-bold leading-[1.06] tracking-[-0.03em] text-white">
             Deploy from Ghana.
             <br />
             <span className="text-[#ff7a3d]">Pay in cedis.</span>
@@ -40,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </li>
           </ul>
         </div>
-        <div className="flex gap-6 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-white/40">
+        <div className="flex gap-6 text-[12.5px] text-white/45">
           <span>Accra, Ghana</span>
           <span>info@tattahtech.com</span>
         </div>
@@ -53,15 +52,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <Logo className="h-10 w-auto" />
             </Link>
           </div>
-          <div className="eyebrow">Client portal</div>
-          <h1 className="mt-2 font-display text-[32px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">Welcome back</h1>
+          <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">Welcome back</h1>
           <p className="mt-2 text-[14px] text-[#5d657a]">Log in to manage your apps and billing.</p>
           <div className="card mt-7 p-6 sm:p-7">
             <LoginForm githubConfigured={Boolean(gh)} error={sp.error ?? null} next={sp.next} />
           </div>
           <p className="mt-5 text-center text-[12.5px] text-[#5d657a]">
             <Link href="/" className="link">
-              ← Back to tattahtech.com
+              ← Back to home
             </Link>
           </p>
         </div>

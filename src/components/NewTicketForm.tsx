@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Spinner } from "@/components/Spinner";
 import { TICKET_CATEGORIES, TICKET_PRIORITIES } from "@/lib/support";
 
 export function NewTicketForm() {
@@ -15,29 +16,34 @@ export function NewTicketForm() {
     const fd = new FormData(form);
     setPending(true);
     setErr(null);
-    const res = await fetch("/api/support/tickets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        subject: fd.get("subject"),
-        category: fd.get("category"),
-        priority: fd.get("priority"),
-        message: fd.get("message"),
-      }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
-    setPending(false);
-    if (!res.ok || !data.redirect) {
-      setErr(data.error || "Could not open the ticket. Try again.");
-      return;
+    try {
+      const res = await fetch("/api/support/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject: fd.get("subject"),
+          category: fd.get("category"),
+          priority: fd.get("priority"),
+          message: fd.get("message"),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
+      if (!res.ok || !data.redirect) {
+        setErr(data.error || "Could not open the ticket. Try again.");
+        setPending(false);
+        return;
+      }
+      router.replace(data.redirect);
+      router.refresh();
+    } catch {
+      setErr("Network error. Check your connection and try again.");
+      setPending(false);
     }
-    router.push(data.redirect);
-    router.refresh();
   }
 
   return (
     <form onSubmit={submit} className="space-y-3.5">
-      {err && <div className="error-box">{err}</div>}
+      {err && <div className="error-box" role="alert">{err}</div>}
       <div>
         <label className="label" htmlFor="ticket-subject">Subject</label>
         <input id="ticket-subject" name="subject" required minLength={3} maxLength={160} className="input" placeholder="e.g. Build failing on my Next.js app" />
@@ -62,10 +68,10 @@ export function NewTicketForm() {
       </div>
       <div>
         <label className="label" htmlFor="ticket-message">How can we help?</label>
-        <textarea id="ticket-message" name="message" required rows={5} maxLength={8000} className="textarea" placeholder="Describe the problem, what you expected and what happened instead. Include app names and any error messages." />
+        <textarea id="ticket-message" name="message" required rows={5} maxLength={8000} className="textarea font-sans text-[13.5px] leading-relaxed" placeholder="Describe the problem, what you expected and what happened instead. Include app names and any error messages." />
       </div>
       <button type="submit" disabled={pending} className="btn btn-primary w-full">
-        {pending ? "Opening ticket…" : "Open ticket"}
+        {pending ? (<><Spinner /> Opening ticket…</>) : "Open ticket"}
       </button>
       <p className="text-[12px] text-[#5d657a]">We usually reply within one business day. For urgent outages call 024 825 2770.</p>
     </form>

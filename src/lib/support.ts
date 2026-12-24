@@ -42,7 +42,8 @@ export function categoryLabel(value: string): string {
 export function priorityLabel(value: string): string {
   return TICKET_PRIORITIES.find((p) => p.value === value)?.label ?? value;
 }
-export function statusLabel(value: string): string {
+export function statusLabel(value: string, staff = false): string {
+  if (staff && value === "pending") return "Waiting on customer";
   return TICKET_STATUSES.find((s) => s.value === value)?.label ?? value;
 }
 

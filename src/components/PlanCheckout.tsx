@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Spinner } from "@/components/Spinner";
 
 export type CheckoutPlan = {
   code: string;
@@ -60,7 +61,7 @@ export function PlanCheckout({ plans, canManage }: { plans: CheckoutPlan[]; canM
         <div className="text-[12px] text-[#5d657a]">Card = automatic renewal · MoMo = monthly renewal link</div>
       </div>
 
-      {err && <div className="error-box">{err}</div>}
+      {err && <div className="error-box" role="alert">{err}</div>}
 
       <div className="grid gap-4 lg:grid-cols-3">
         {plans.map((p) => {
@@ -89,10 +90,10 @@ export function PlanCheckout({ plans, canManage }: { plans: CheckoutPlan[]; canM
               {canManage ? (
                 <div className="mt-5 space-y-2">
                   <button type="button" disabled={busy !== null} onClick={() => start(p.code, "card")} className="btn btn-primary w-full">
-                    {busy === `${p.code}-card` ? "Redirecting…" : "Pay by card (auto-renew)"}
+                    {busy === `${p.code}-card` ? (<><Spinner /> Redirecting…</>) : "Pay by card (auto-renew)"}
                   </button>
                   <button type="button" disabled={busy !== null} onClick={() => start(p.code, "momo")} className="btn w-full">
-                    {busy === `${p.code}-momo` ? "Redirecting…" : cycle === "annual" ? "Pay once by MoMo / card" : "Pay by MoMo (manual renewal)"}
+                    {busy === `${p.code}-momo` ? (<><Spinner /> Redirecting…</>) : cycle === "annual" ? "Pay once by MoMo / card" : "Pay by MoMo (manual renewal)"}
                   </button>
                 </div>
               ) : (

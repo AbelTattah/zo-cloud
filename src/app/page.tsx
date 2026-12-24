@@ -9,19 +9,16 @@ const features = [
   {
     title: "Deploy from GitHub",
     body: "Point at a repo and branch. Nixpacks, Railpack, static sites or a Dockerfile — we build and deploy it.",
-    tag: "git push",
     icon: <path d="M12 16V4M6 10l6-6 6 6M4 20h16" />,
   },
   {
-    title: "Env vars & build logs",
-    body: "Add secrets in the dashboard, watch every build line, redeploy in one click when something changes.",
-    tag: "visibility",
+    title: "Environment variables & logs",
+    body: "Add secrets in the dashboard, watch every build line, and redeploy in one click when something changes.",
     icon: <path d="M4 6h16M4 12h10M4 18h13" />,
   },
   {
-    title: "Custom domains + TLS",
-    body: "Attach your own domain. We wire Traefik and Let's Encrypt so HTTPS just works.",
-    tag: "https",
+    title: "Custom domains & HTTPS",
+    body: "Attach your own domain. We configure Traefik and Let's Encrypt so HTTPS is issued automatically.",
     icon: (
       <>
         <circle cx="12" cy="12" r="9" />
@@ -30,9 +27,8 @@ const features = [
     ),
   },
   {
-    title: "One-click Postgres",
-    body: "Spin up a managed database in the same network as your apps and copy the connection string.",
-    tag: "data",
+    title: "Managed PostgreSQL",
+    body: "Spin up a database in the same network as your apps and copy the connection string straight into your env vars.",
     icon: (
       <>
         <ellipse cx="12" cy="5" rx="8" ry="3" />
@@ -41,15 +37,13 @@ const features = [
     ),
   },
   {
-    title: "Backups & restore",
-    body: "Daily backups for Pro and Team workspaces, with one-click backup-now and restore support.",
-    tag: "safety",
+    title: "Backups",
+    body: "Daily automated backups for databases on paid plans, with backup-now and restore support.",
     icon: <path d="M12 3l8 4v5c0 5-3.4 8-8 9-4.6-1-8-4-8-9V7l8-4zM9 12l2 2 4-4" />,
   },
   {
     title: "Teams & seats",
-    body: "Invite teammates, share workspaces and keep billing in one place.",
-    tag: "together",
+    body: "Invite teammates, share workspaces, and keep apps, databases and billing in one place.",
     icon: (
       <>
         <circle cx="9" cy="8" r="3" />
@@ -62,10 +56,16 @@ const features = [
 ];
 
 const strip = [
-  { small: "Git push", title: "GitHub → live in minutes", body: "Connect a repo, pick a branch, hit deploy. We do the rest." },
-  { small: "Payments", title: "Paystack in cedis", body: "Card subscriptions or a MoMo monthly link — whichever you prefer." },
-  { small: "Infrastructure", title: "Real apps, real infra", body: "Containers on Coolify with Traefik, Let's Encrypt TLS and Postgres." },
-  { small: "Support", title: "Built in Ghana", body: "Talk to the team on 024 825 2770 — we reply within one business day." },
+  { title: "Deploy from GitHub", body: "Connect a repo, pick a branch and deploy. Builds and deploys run automatically." },
+  { title: "Pay in cedis", body: "Card subscriptions or a MoMo monthly link, billed through Paystack." },
+  { title: "Managed infrastructure", body: "Containers, Traefik routing, Let's Encrypt HTTPS and PostgreSQL." },
+  { title: "Support from Accra", body: "Call 024 825 2770 or email us. We reply within one business day." },
+];
+
+const previewApps = [
+  { name: "storefront", repo: "tattah/storefront · main", status: "Running", badge: "badge-green", url: "storefront.apps.tattahtech.com" },
+  { name: "api-server", repo: "tattah/api · main", status: "Deploying", badge: "badge-amber", url: "api.apps.tattahtech.com" },
+  { name: "docs", repo: "tattah/docs · main", status: "Running", badge: "badge-green", url: "docs.apps.tattahtech.com" },
 ];
 
 export default async function LandingPage() {
@@ -75,18 +75,15 @@ export default async function LandingPage() {
       <header className="sticky top-0 z-40">
         <div className="topbar hidden md:block">
           <div className="container-x flex items-center justify-between py-2">
-            <div className="flex items-center gap-7">
-              <a href="tel:+233248252770" className="flex items-center gap-2 whitespace-nowrap hover:text-white">
-                <span className="text-[#ff6922]">☎</span> 024 825 2770
+            <div className="flex items-center gap-6">
+              <a href="tel:+233248252770" className="whitespace-nowrap hover:text-white">
+                024 825 2770
               </a>
-              <a href="mailto:info@tattahtech.com" className="flex items-center gap-2 hover:text-white">
-                <span className="text-[#ff6922]">✉</span> info@tattahtech.com
+              <a href="mailto:info@tattahtech.com" className="hover:text-white">
+                info@tattahtech.com
               </a>
-              <span>We reply within one business day</span>
             </div>
-            <span className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 bg-[#ff6922]" /> Built in Ghana
-            </span>
+            <span>Accra, Ghana</span>
           </div>
         </div>
         <div className="site-header">
@@ -94,7 +91,7 @@ export default async function LandingPage() {
             <Link href="/" aria-label="Tattah Cloud home" className="shrink-0">
               <Logo className="h-11 w-auto sm:h-12" />
             </Link>
-            <nav className="hidden items-center gap-7 lg:flex">
+            <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">
               <a href="#features" className="nav-link">
                 Features
               </a>
@@ -130,15 +127,14 @@ export default async function LandingPage() {
       <section className="hero-b">
         <div className="container-x relative z-10 grid gap-12 pt-12 pb-4 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-16 lg:pb-8">
           <div>
-            <span className="hero-tag">Built in Ghana · Priced in cedis</span>
-            <h1 className="mt-5 text-[40px] leading-[1.04] sm:text-[56px]">
-              Ship your app from Ghana.
+            <h1 className="text-[40px] leading-[1.06] sm:text-[54px]">
+              Deploy your apps from Ghana.
               <br />
-              <span className="text-[#ff7a3d]">We handle the servers.</span>
+              <span className="text-[#ff7a3d]">Pay in cedis.</span>
             </h1>
             <p className="lead">
-              Push your code to GitHub. Tattah Cloud builds it, deploys it and keeps it online with HTTPS — while you pay in cedis with card or MoMo. No DevOps
-              degree required.
+              Tattah Cloud builds and hosts your web apps, databases and domains. Connect a GitHub repository, choose a plan, and manage everything from one
+              dashboard.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link href={user ? "/dashboard" : "/signup"} className="btn btn-primary btn-lg">
@@ -148,33 +144,45 @@ export default async function LandingPage() {
                 See pricing
               </a>
             </div>
-            <p className="mt-4 text-[13px] text-white/55">7-day trial needs a GitHub account · No card for the trial · Cancel any time</p>
+            <p className="mt-4 text-[13px] text-white/55">No card required for the trial · Cancel any time · Card or MoMo</p>
           </div>
 
-          <div className="relative">
-            <div className="border border-white/15 border-t-[4px] border-t-[#ff6922] bg-[#0b0c12] shadow-2xl shadow-black/50">
-              <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-                <span className="h-2.5 w-2.5 bg-[#f87171]" />
-                <span className="h-2.5 w-2.5 bg-[#fbbf24]" />
-                <span className="h-2.5 w-2.5 bg-[#34d399]" />
-                <span className="ml-2 font-mono text-[12px] text-white/50">tattah-cloud — deploy</span>
+          <div className="border border-[#dfe2ea] bg-white text-[#0c1530] shadow-2xl shadow-black/40">
+            <div className="flex items-center justify-between border-b border-[#dfe2ea] bg-[#f8f9fb] px-4 py-3">
+              <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#07080c]">
+                <span className="h-2 w-2 bg-[#ff6922]" />
+                Workspace · tattah-demo
               </div>
-              <div className="space-y-3 p-5 font-mono text-[12.5px] leading-relaxed text-[#cfe0ff]">
-                <div>
-                  <span className="text-[#ff8754]">$</span> git push origin main
-                </div>
-                <div className="text-white/50">→ GitHub webhook received · main@4e9c2a1</div>
-                <div className="text-white/50">→ provisioning container (512 MB · 0.5 vCPU)</div>
-                <div className="text-white/50">→ npm run build ✓ 42s</div>
-                <div className="text-white/50">→ requesting Let&apos;s Encrypt certificate ✓</div>
-                <div className="border border-[#34d399]/30 bg-[#34d399]/10 px-3 py-2.5 text-[#a7f3d0]">● Live at https://your-app.apps.tattahtech.com</div>
-                <div className="pt-2 text-white/50">Next invoice: GHS 49 · Paystack · MoMo or card</div>
-              </div>
+              <span className="badge badge-orange">Pro plan</span>
             </div>
-            <div className="absolute -bottom-5 -left-5 hidden border-l-4 border-[#ff6922] bg-white px-4 py-3 text-[#0c1530] shadow-xl sm:block">
-              <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#5d657a]">Uptime check</div>
-              <div className="mt-1 flex items-center gap-2 font-display text-[14px] font-bold">
-                <span className="h-2 w-2 bg-[#0f9d6e]" /> All systems operational
+            <div className="space-y-3 p-4">
+              <div className="flex items-center justify-between">
+                <div className="font-display text-[15px] font-bold text-[#07080c]">Apps</div>
+                <span className="text-[12px] text-[#5d657a]">3 apps · 1 database</span>
+              </div>
+              {previewApps.map((a) => (
+                <div key={a.name} className="flex items-start justify-between gap-3 border border-[#dfe2ea] px-3 py-2.5">
+                  <div className="min-w-0">
+                    <div className="truncate text-[13.5px] font-semibold text-[#07080c]">{a.name}</div>
+                    <div className="truncate text-[11.5px] text-[#5d657a]">{a.repo}</div>
+                    <div className="mono mt-1 truncate text-[11px] text-[#3f4760]">{a.url}</div>
+                  </div>
+                  <span className={`badge ${a.badge}`}>{a.status}</span>
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 divide-x divide-[#dfe2ea] border-t border-[#dfe2ea] bg-[#f8f9fb] text-center">
+              <div className="px-3 py-3">
+                <div className="font-display text-[19px] font-bold text-[#07080c]">3</div>
+                <div className="text-[11.5px] text-[#5d657a]">Apps</div>
+              </div>
+              <div className="px-3 py-3">
+                <div className="font-display text-[19px] font-bold text-[#07080c]">1</div>
+                <div className="text-[11.5px] text-[#5d657a]">Database</div>
+              </div>
+              <div className="px-3 py-3">
+                <div className="font-display text-[19px] font-bold text-[#07080c]">₵149</div>
+                <div className="text-[11.5px] text-[#5d657a]">per month</div>
               </div>
             </div>
           </div>
@@ -187,7 +195,6 @@ export default async function LandingPage() {
           <div className="strip">
             {strip.map((s) => (
               <div key={s.title} className="strip-box">
-                <small>{s.small}</small>
                 <h3>{s.title}</h3>
                 <p>{s.body}</p>
               </div>
@@ -196,37 +203,34 @@ export default async function LandingPage() {
         </div>
       </div>
 
-      <section id="features" className="container-x py-24">
+      <section id="features" className="container-x scroll-mt-24 py-24">
         <div className="max-w-2xl">
-          <div className="eyebrow">Everything you need to launch</div>
-          <h2 className="mt-3 font-display text-[32px] font-bold leading-[1.08] tracking-[-0.025em] text-[#07080c] sm:text-[42px]">Less server admin. More shipping.</h2>
+          <h2 className="font-display text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-[#07080c] sm:text-[40px]">Everything you need to run an app</h2>
           <p className="mt-4 text-[15.5px] leading-relaxed text-[#5d657a]">
-            Tattah Cloud bundles the essentials a Ghanaian developer needs to put a product online and keep it there.
+            Hosting, databases, domains and billing in one dashboard, built for developers in Ghana.
           </p>
         </div>
         <div className="svc-grid mt-10">
-          {features.map((f, i) => (
+          {features.map((f) => (
             <div key={f.title} className="svc-cell">
-              <span className="num">{String(i + 1).padStart(2, "0")}</span>
-              <h3>{f.title}</h3>
-              <p>{f.body}</p>
-              <div className="svc-ico mt-6 mb-0 self-end" aria-hidden="true">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" strokeLinejoin="miter">
+              <div className="svc-ico" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" strokeLinejoin="miter">
                   {f.icon}
                 </svg>
               </div>
+              <h3>{f.title}</h3>
+              <p>{f.body}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section id="pricing" className="border-y border-[#dfe2ea] bg-[#f4f5f8] py-24">
+      <section id="pricing" className="scroll-mt-24 border-y border-[#dfe2ea] bg-[#f4f5f8] py-24">
         <div className="container-x">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="eyebrow">Simple pricing</div>
-            <h2 className="mt-3 font-display text-[32px] font-bold leading-[1.08] tracking-[-0.025em] text-[#07080c] sm:text-[42px]">Pay in cedis. Cancel anytime.</h2>
+            <h2 className="font-display text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-[#07080c] sm:text-[40px]">Plans and pricing</h2>
             <p className="mt-4 text-[15px] leading-relaxed text-[#5d657a]">
-              Every paid plan has a 7-day free trial (GitHub account required). Annual billing gives you 2 months free.
+              Every paid plan starts with a 7-day free trial. Annual billing gives you 2 months free.
             </p>
           </div>
 
@@ -235,7 +239,7 @@ export default async function LandingPage() {
               const p = PLANS[code];
               const featured = code === "pro";
               return (
-                <div key={code} className={`plan-card ${featured ? "featured shadow-2xl shadow-black/30 lg:-mt-3 lg:mb-3" : ""}`}>
+                <div key={code} className={`plan-card ${featured ? "featured shadow-xl shadow-black/20" : ""}`}>
                   {featured && (
                     <span className="absolute right-0 top-0 bg-[#ff6922] px-3 py-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-white">Most popular</span>
                   )}
@@ -246,7 +250,7 @@ export default async function LandingPage() {
                   </div>
                   <div className={`mt-1.5 text-[12.5px] ${featured ? "text-white/60" : "text-[#5d657a]"}`}>or ₵{p.annualGhs}/year — 2 months free</div>
                   <p className={`mt-4 text-[13.5px] leading-relaxed ${featured ? "text-white/75" : "text-[#5d657a]"}`}>{p.tagline}</p>
-                  <ul className="mt-5 space-y-2.5">
+                  <ul className="mt-5 flex-1 space-y-2.5">
                     {p.features.map((f) => (
                       <li key={f} className={`flex items-start gap-2.5 text-[13.5px] ${featured ? "text-white/85" : "text-[#0c1530]"}`}>
                         <span className="mt-[6px] h-1.5 w-1.5 shrink-0 bg-[#ff6922]" />
@@ -264,7 +268,7 @@ export default async function LandingPage() {
 
           <div className="mt-8 flex flex-col items-center justify-between gap-4 border border-[#dfe2ea] border-l-4 border-l-[#ff6922] bg-white px-6 py-5 sm:flex-row">
             <div>
-              <div className="font-display text-[16px] font-bold">Not ready to pay? Try the 7-day trial.</div>
+              <div className="font-display text-[16px] font-bold">Try it free for 7 days</div>
               <div className="mt-1 text-[13px] text-[#5d657a]">1 app · 512 MB RAM · GitHub account required · no card needed.</div>
             </div>
             <Link href={user ? "/dashboard/billing" : "/signup"} className="btn">
@@ -273,8 +277,8 @@ export default async function LandingPage() {
           </div>
 
           <p className="mt-6 text-center text-[12.5px] text-[#5d657a]">
-            Prices in Ghana cedis (GHS). Pay with card for automatic monthly renewal, or use a MoMo monthly link. Student pricing, referrals and annual plans are
-            available in the dashboard.
+            Prices in Ghana cedis (GHS). Pay with card for automatic renewal, or use a MoMo monthly link. Student pricing, referrals and annual plans are available in
+            the dashboard.
           </p>
         </div>
       </section>
@@ -282,10 +286,9 @@ export default async function LandingPage() {
       <section className="cta-band">
         <div className="container-x grid items-center gap-6 py-16 lg:grid-cols-[1.4fr_auto]">
           <div>
-            <span className="hero-tag">Ready when you are</span>
-            <h2 className="mt-4 font-display text-[30px] font-bold leading-[1.1] tracking-tight sm:text-[38px]">Put your app online this afternoon.</h2>
+            <h2 className="font-display text-[30px] font-bold leading-[1.12] tracking-tight sm:text-[36px]">Start deploying on Tattah Cloud</h2>
             <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/70">
-              Create an account, connect GitHub and let Tattah Cloud handle the build, the server and the certificate. Questions? Call 024 825 2770 or email{" "}
+              Create an account, connect GitHub and Tattah Cloud handles the build, the server and the HTTPS certificate. Questions? Call 024 825 2770 or email{" "}
               <a href="mailto:info@tattahtech.com" className="font-bold text-white underline decoration-[#ff6922] decoration-2 underline-offset-4">
                 info@tattahtech.com
               </a>
@@ -371,7 +374,7 @@ export default async function LandingPage() {
           <div className="f-bottom">
             <div className="container-x flex flex-col gap-2 py-5 text-xs text-white/45 md:flex-row md:justify-between">
               <span>© {new Date().getFullYear()} Tattah Cloud — a Tattah Technologies product. All rights reserved.</span>
-              <span>Built in Ghana</span>
+              <span>Accra, Ghana</span>
             </div>
           </div>
         </div>

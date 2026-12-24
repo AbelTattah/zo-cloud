@@ -33,11 +33,10 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
           <Logo variant="on-dark" className="h-12 w-auto" />
         </Link>
         <div>
-          <span className="hero-tag">7-day free trial</span>
-          <h2 className="mt-5 font-display text-[40px] font-bold leading-[1.06] tracking-[-0.03em] text-white">
-            Your app online
+          <h2 className="font-display text-[38px] font-bold leading-[1.08] tracking-[-0.03em] text-white">
+            Deploy your first app.
             <br />
-            <span className="text-[#ff7a3d]">before lunch.</span>
+            <span className="text-[#ff7a3d]">Seven days free.</span>
           </h2>
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-white/70">
             Connect a GitHub repo, pick a branch and Tattah Cloud builds, deploys and serves it over HTTPS. Upgrade when you are ready — no card for the trial.
@@ -54,7 +53,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
             </li>
           </ul>
         </div>
-        <div className="flex gap-6 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-white/40">
+        <div className="flex gap-6 text-[12.5px] text-white/45">
           <span>Accra, Ghana</span>
           <span>024 825 2770</span>
         </div>
@@ -67,15 +66,14 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
               <Logo className="h-10 w-auto" />
             </Link>
           </div>
-          <div className="eyebrow">Create your account</div>
-          <h1 className="mt-2 font-display text-[32px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">Start building on Tattah Cloud</h1>
+          <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">Create your account</h1>
           <p className="mt-2 text-[14px] text-[#5d657a]">Start with a 7-day free trial. No card needed.</p>
           <div className="card mt-7 p-6 sm:p-7">
             <SignupForm githubConfigured={Boolean(gh)} referral={referral} invite={inviteValid ? sp.invite : undefined} email={inviteEmail} />
           </div>
           <p className="mt-5 text-center text-[12.5px] text-[#5d657a]">
             <Link href="/" className="link">
-              ← Back to tattahtech.com
+              ← Back to home
             </Link>
           </p>
         </div>

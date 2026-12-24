@@ -22,8 +22,7 @@ export default async function StatusPage() {
       </header>
       <section className="hero-b topo">
         <div className="container-x pt-14 pb-2">
-          <div className="hero-tag">System status</div>
-          <h1 className="mt-3 font-display text-[clamp(2rem,4.5vw,3rem)] font-bold leading-[1.03] tracking-[-0.035em]">Tattah Cloud status</h1>
+          <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] font-bold leading-[1.03] tracking-[-0.035em]">Tattah Cloud status</h1>
           <p className="lead mt-4 max-w-xl">Live health of the dashboard, deploy engine, databases and payments.</p>
         </div>
       </section>

@@ -45,7 +45,7 @@ export default async function SupportTicketPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
-      <TicketThread ticketId={ticket.id} messages={messages} staff={false} status={ticket.status} />
+      <TicketThread ticketId={ticket.id} messages={messages} staff={Boolean(user.is_admin)} status={ticket.status} />
 
       <p className="text-[12.5px] text-[#5d657a]">
         Urgent outage? Email{" "}

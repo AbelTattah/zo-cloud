@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Spinner } from "@/components/Spinner";
 
 const FIELDS: { key: string; label: string; hint?: string; placeholder?: string; secret?: boolean }[] = [
   { key: "GITHUB_CLIENT_ID", label: "GitHub OAuth Client ID", placeholder: "Iv1.xxxxxxxx" },
@@ -36,26 +37,30 @@ export function AdminSettingsForm({ initial }: { initial: Record<string, string 
     setMsg(null);
     setErr(null);
     const payload: Record<string, string> = { ...values };
-    // Don't blank out secrets/values that were left empty on purpose only for secrets
-    const res = await fetch("/api/admin/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-    setPending(false);
-    if (!res.ok) {
-      setErr(data.error || "Could not save settings");
-      return;
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setErr(data.error || "Could not save settings");
+        setPending(false);
+        return;
+      }
+      setMsg("Settings saved.");
+      router.refresh();
+    } catch {
+      setErr("Network error. Check your connection and try again.");
     }
-    setMsg("Settings saved.");
-    router.refresh();
+    setPending(false);
   }
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      {err && <div className="error-box">{err}</div>}
-      {msg && <div className="ok-box">{msg}</div>}
+      {err && <div className="error-box" role="alert">{err}</div>}
+      {msg && <div className="ok-box" role="status">{msg}</div>}
       <div className="grid gap-4 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <div key={f.key} className={f.key.startsWith("PAYSTACK_PLAN") ? "" : "sm:col-span-2"}>
@@ -82,7 +87,7 @@ export function AdminSettingsForm({ initial }: { initial: Record<string, string 
         </div>
       </div>
       <button type="submit" disabled={pending} className="btn btn-primary">
-        {pending ? "Saving…" : "Save settings"}
+        {pending ? (<><Spinner /> Saving…</>) : "Save settings"}
       </button>
     </form>
   );

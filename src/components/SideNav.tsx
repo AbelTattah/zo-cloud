@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { Logo } from "@/components/Logo";
 
 type NavItem = { href: string; label: string; match: (p: string) => boolean };
@@ -31,6 +32,8 @@ export function SideNav({
   const pathname = usePathname();
   const router = useRouter();
   const [switching, setSwitching] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   async function switchWorkspace(id: string) {
     if (id === activeId) return;
@@ -46,8 +49,13 @@ export function SideNav({
   }
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/";
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Redirect anyway — the session cookie is cleared server-side on success, and retrying from /login is safe.
+    }
+    window.location.replace("/");
   }
 
   const links = (
@@ -94,14 +102,16 @@ export function SideNav({
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-t-[3px] border-r-[#dfe2ea] border-t-[#ff6922] bg-white px-4 py-5 lg:flex">
-        <Link href="/" className="px-2">
+        <Link href="/" aria-label="Tattah Cloud home" className="px-2">
           <Logo className="h-9 w-auto" />
         </Link>
         <div className="mt-6">
-          <div className="mb-1.5 px-0.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#5d657a]">Workspace</div>
+          <div className="mb-1.5 px-0.5 text-[11px] font-semibold text-[#5d657a]">Workspace</div>
           {switcher}
         </div>
-        <nav className="mt-5 flex-1 space-y-1">{links}</nav>
+        <nav className="mt-5 flex-1 space-y-1" aria-label="Dashboard">
+          {links}
+        </nav>
         <div className="space-y-2 border-t border-[#dfe2ea] pt-4">
           {isAdmin && (
             <Link href="/admin" className="flex items-center gap-2 px-3 py-2 text-[13.5px] font-semibold text-[#c2410c] hover:bg-[#fff1e8]">
@@ -115,7 +125,7 @@ export function SideNav({
             <div className="truncate text-[13px] font-semibold text-[#0c1530]">{user.name || user.email}</div>
             <div className="truncate text-[12px] text-[#5d657a]">{user.email}</div>
           </div>
-          <button type="button" onClick={logout} className="btn btn-sm w-full">
+          <button type="button" onClick={() => setConfirmLogout(true)} className="btn btn-sm w-full">
             Log out
           </button>
         </div>
@@ -142,12 +152,12 @@ export function SideNav({
                 ))}
               </select>
             )}
-            <button type="button" onClick={logout} className="btn btn-sm">
+            <button type="button" onClick={() => setConfirmLogout(true)} className="btn btn-sm">
               Log out
             </button>
           </div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-2">
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Dashboard">
           {NAV.map((item) => {
             const active = item.match(pathname);
             return (
@@ -167,6 +177,17 @@ export function SideNav({
           )}
         </nav>
       </div>
+
+      <ConfirmModal
+        open={confirmLogout}
+        title="Log out of Tattah Cloud?"
+        description="You will need to sign in again to manage your apps, databases and billing."
+        confirmLabel="Log out"
+        pendingLabel="Logging out…"
+        pending={loggingOut}
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={logout}
+      />
     </>
   );
 }

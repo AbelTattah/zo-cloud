@@ -67,17 +67,16 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           <Logo variant="on-dark" className="h-12 w-auto" />
         </Link>
         <div>
-          <span className="hero-tag">Team invite</span>
-          <h2 className="mt-5 font-display text-[40px] font-bold leading-[1.06] tracking-[-0.03em] text-white">
-            Build together.
+          <h2 className="font-display text-[38px] font-bold leading-[1.08] tracking-[-0.03em] text-white">
+            Join your team
             <br />
-            <span className="text-[#ff7a3d]">Ship together.</span>
+            <span className="text-[#ff7a3d]">on Tattah Cloud.</span>
           </h2>
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-white/70">
             Join a shared Tattah Cloud workspace to deploy apps, manage databases and keep billing in one place.
           </p>
         </div>
-        <div className="flex gap-6 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-white/40">
+        <div className="flex gap-6 text-[12.5px] text-white/45">
           <span>Accra, Ghana</span>
           <span>info@tattahtech.com</span>
         </div>
@@ -90,8 +89,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
               <Logo className="h-10 w-auto" />
             </Link>
           </div>
-          <div className="eyebrow">Workspace invite</div>
-          <h1 className="mb-5 mt-2 font-display text-[30px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">Join your team</h1>
+          <h1 className="mb-5 font-display text-[30px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">Workspace invite</h1>
           <div className="card p-6 sm:p-7">{body}</div>
         </div>
       </main>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Spinner } from "@/components/Spinner";
 
 export function TeamInviteForm({ disabled, disabledReason }: { disabled?: boolean; disabledReason?: string }) {
   const router = useRouter();
@@ -17,20 +18,25 @@ export function TeamInviteForm({ disabled, disabledReason }: { disabled?: boolea
     setPending(true);
     setErr(null);
     setInviteUrl(null);
-    const res = await fetch("/api/team/invite", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: fd.get("email") }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; inviteUrl?: string };
-    setPending(false);
-    if (!res.ok) {
-      setErr(data.error || "Could not send invite");
-      return;
+    try {
+      const res = await fetch("/api/team/invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: fd.get("email") }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; inviteUrl?: string };
+      if (!res.ok) {
+        setErr(data.error || "Could not send invite");
+        setPending(false);
+        return;
+      }
+      form.reset();
+      setInviteUrl(data.inviteUrl || null);
+      router.refresh();
+    } catch {
+      setErr("Network error. Check your connection and try again.");
     }
-    form.reset();
-    setInviteUrl(data.inviteUrl || null);
-    router.refresh();
+    setPending(false);
   }
 
   async function copyInvite() {
@@ -46,14 +52,14 @@ export function TeamInviteForm({ disabled, disabledReason }: { disabled?: boolea
 
   return (
     <div className="space-y-3">
-      {err && <div className="error-box">{err}</div>}
+      {err && <div className="error-box" role="alert">{err}</div>}
       {disabled ? (
         <div className="warn-box text-[13px]">{disabledReason || "Upgrade your plan to invite teammates."}</div>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row">
           <input name="email" type="email" required className="input" placeholder="teammate@example.com" />
           <button type="submit" disabled={pending} className="btn btn-primary shrink-0">
-            {pending ? "Inviting…" : "Send invite"}
+            {pending ? (<><Spinner /> Inviting…</>) : "Send invite"}
           </button>
         </form>
       )}
