@@ -17,7 +17,7 @@ export function EnvManager({ appId, envs }: { appId: string; envs: { key: string
     const res = await fetch(`/api/apps/${appId}/envs`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: fd.get("key"), value: fd.get("value"), isBuildTime: fd.get("buildTime") === "on" }),
+      body: JSON.stringify({ key: fd.get("key"), value: fd.get("value"), isBuild: fd.get("buildTime") === "on" }),
     });
     const data = (await res.json().catch(() => ({}))) as { error?: string };
     setPending(false);
