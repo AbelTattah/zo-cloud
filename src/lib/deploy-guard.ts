@@ -190,12 +190,12 @@ async function collect(): Promise<GuardReport> {
   }
 
   try {
-    const failed = await one<{ n: string }>("SELECT count(*)::text AS n FROM jobs WHERE status = 'failed' AND updated_at > now() - interval '24 hours'");
+    const failed = await one<{ n: string }>("SELECT count(*)::text AS n FROM jobs WHERE status = 'failed' AND updated_at > now() - interval '6 hours'");
     const n = Number(failed?.n ?? 0);
     checks.push(
       n === 0
-        ? { id: "jobs", label: "Background jobs", level: "ok", detail: "No failed jobs in the last 24h" }
-        : { id: "jobs", label: "Background jobs", level: "action", detail: `${n} failed in the last 24h`, directive: "Open Admin → Monitoring and retry or inspect the failed jobs." },
+        ? { id: "jobs", label: "Background jobs", level: "ok", detail: "No recent failed jobs" }
+        : { id: "jobs", label: "Background jobs", level: "action", detail: `${n} failed in the last 6h`, directive: "Open Admin → Monitoring and retry or inspect the failed jobs." },
     );
   } catch {
     /* covered by db check */
