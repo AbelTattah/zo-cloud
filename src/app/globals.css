@@ -45,6 +45,15 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+html {
+  zoom: 0.9;
+}
+
+/* Root zoom scales vh lengths too; keep full-height shells covering the real viewport. */
+.min-h-screen {
+  min-height: calc(100vh / 0.9);
+}
+
 h1,
 h2,
 h3,
