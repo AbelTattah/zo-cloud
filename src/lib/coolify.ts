@@ -194,9 +194,11 @@ export async function createApplication(input: CreateAppInput): Promise<string> 
   if (isStaticSite) {
     body.health_check_enabled = true;
     body.health_check_path = "/";
+    body.health_check_host = "127.0.0.1";
   } else if (input.healthCheckPath) {
     body.health_check_enabled = true;
     body.health_check_path = coolifyHealthPath(input.healthCheckPath);
+    body.health_check_host = "127.0.0.1";
   } else {
     body.health_check_enabled = false;
   }

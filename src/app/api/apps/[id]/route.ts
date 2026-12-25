@@ -76,6 +76,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         build_command: cfg.buildCommand,
         start_command: cfg.startCommand,
         health_check_enabled: isStatic ? true : Boolean(cfg.healthCheckPath),
+        health_check_host: "127.0.0.1",
       };
       if (isStatic) patch.health_check_path = "/";
       else if (cfg.healthCheckPath) patch.health_check_path = cfg.healthCheckPath;
