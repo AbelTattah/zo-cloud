@@ -82,7 +82,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       await updateApplication(app.coolify_app_uuid, patch);
       if (cfg.buildPack === "nixpacks" && isNodeFramework(cfg.framework)) {
         const nodeVersion = await query("SELECT 1 FROM app_envs WHERE app_id = $1 AND key = 'NIXPACKS_NODE_VERSION'", [app.id]);
-        if (nodeVersion.length === 0) await setEnv(app.coolify_app_uuid, "NIXPACKS_NODE_VERSION", "24", true).catch(() => undefined);
+        if (nodeVersion.length === 0) await setEnv(app.coolify_app_uuid, "NIXPACKS_NODE_VERSION", "22", true).catch(() => undefined);
       }
     } catch (err) {
       return jsonError(`The hosting provider rejected these settings: ${err instanceof Error ? err.message : "unknown error"}`, 502);

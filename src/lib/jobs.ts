@@ -95,7 +95,7 @@ async function handleProvisionApp(payload: Record<string, unknown>): Promise<voi
         await setEnv(coolifyAppUuid, env.key, env.value, env.is_build);
       }
       if (app.build_pack === "nixpacks" && isNodeFramework(app.framework) && !envs.some((env) => env.key === "NIXPACKS_NODE_VERSION")) {
-        await setEnv(coolifyAppUuid, "NIXPACKS_NODE_VERSION", "24", true);
+        await setEnv(coolifyAppUuid, "NIXPACKS_NODE_VERSION", "22", true);
       }
     }
     const { enqueue } = await import("./queue");
