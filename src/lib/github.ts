@@ -128,6 +128,50 @@ export async function removeGithubDeployKey(token: string, fullName: string, key
   if (!res.ok && res.status !== 404) throw new GithubApiError(`GitHub deploy key removal failed (${res.status})`, res.status);
 }
 
+export interface GithubEntry {
+  name: string;
+  path: string;
+  type: string;
+}
+
+export async function fetchGithubRootEntries(token: string | null, fullName: string, branch: string): Promise<GithubEntry[] | null> {
+  const headers: Record<string, string> = { Accept: "application/vnd.github+json", "User-Agent": "tattah-cloud" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`https://api.github.com/repos/${fullName}/contents?ref=${encodeURIComponent(branch)}`, {
+    headers,
+    signal: AbortSignal.timeout(20_000),
+    cache: "no-store",
+  });
+  if (res.status === 404 || res.status === 409) return null;
+  if (!res.ok) throw new GithubApiError(`GitHub contents request failed (${res.status})`, res.status);
+  const data = (await res.json()) as unknown;
+  if (!Array.isArray(data)) return null;
+  return data
+    .map((e) => {
+      const x = e as { name?: unknown; path?: unknown; type?: unknown };
+      return { name: typeof x.name === "string" ? x.name : "", path: typeof x.path === "string" ? x.path : "", type: typeof x.type === "string" ? x.type : "" };
+    })
+    .filter((e) => e.name);
+}
+
+export async function fetchGithubJsonFile(token: string | null, fullName: string, filePath: string, branch: string): Promise<unknown | null> {
+  const headers: Record<string, string> = { Accept: "application/vnd.github+json", "User-Agent": "tattah-cloud" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${fullName}/contents/${filePath}?ref=${encodeURIComponent(branch)}`, {
+      headers,
+      signal: AbortSignal.timeout(20_000),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { content?: string; encoding?: string };
+    if (!data.content || data.encoding !== "base64") return null;
+    return JSON.parse(Buffer.from(data.content.replace(/\n/g, ""), "base64").toString("utf8")) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 export interface GithubRepo {
   full_name: string;
   private: boolean;

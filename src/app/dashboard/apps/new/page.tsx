@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { listGithubRepos } from "@/lib/github";
 import { PLANS } from "@/lib/plans";
+import { appBaseDomain } from "@/lib/settings";
 import { countApps, getActiveWorkspace, isUsableWorkspace, subscriptionBlocker } from "@/lib/workspaces";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export default async function NewAppPage() {
   const usable = isUsableWorkspace(workspace);
   const count = await countApps(workspace.id);
   const atLimit = count >= plan.apps;
+  const baseDomain = await appBaseDomain().catch(() => "apps.tattahtech.com");
 
   let repos: RepoOption[] = [];
   if (user.github_token) {
@@ -56,7 +58,7 @@ export default async function NewAppPage() {
         </div>
       ) : (
         <div className="card">
-          <NewAppForm repos={repos} />
+          <NewAppForm repos={repos} baseDomain={baseDomain} />
         </div>
       )}
 

@@ -71,10 +71,13 @@ export interface CreateAppInput {
   limitsMemory?: string;
   limitsCpus?: string;
   baseDirectory?: string;
+  publishDirectory?: string;
+  isSpa?: boolean;
   installCommand?: string;
   buildCommand?: string;
   startCommand?: string;
   dockerfileLocation?: string;
+  healthCheckPath?: string;
   privateKeyUuid?: string;
 }
 
@@ -111,11 +114,21 @@ export async function createApplication(input: CreateAppInput): Promise<string> 
   if (input.limitsMemory) body.limits_memory = input.limitsMemory;
   if (input.limitsCpus) body.limits_cpus = input.limitsCpus;
   if (input.baseDirectory) body.base_directory = input.baseDirectory;
+  if (input.publishDirectory) body.publish_directory = input.publishDirectory;
   if (input.installCommand) body.install_command = input.installCommand;
   if (input.buildCommand) body.build_command = input.buildCommand;
   if (input.startCommand) body.start_command = input.startCommand;
   if (input.dockerfileLocation) body.dockerfile_location = input.dockerfileLocation;
-  if (input.buildPack === "static") body.is_static = true;
+  if (input.healthCheckPath) {
+    body.health_check_enabled = true;
+    body.health_check_path = input.healthCheckPath;
+  } else {
+    body.health_check_enabled = false;
+  }
+  if (input.buildPack === "static") {
+    body.is_static = true;
+    body.is_spa = Boolean(input.isSpa);
+  }
   if (input.privateKeyUuid) {
     body.private_key_uuid = input.privateKeyUuid;
     const res = await cApi<{ uuid: string }>("/applications/private-deploy-key", { method: "POST", body });

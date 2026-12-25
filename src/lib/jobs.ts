@@ -76,10 +76,13 @@ async function handleProvisionApp(payload: Record<string, unknown>): Promise<voi
         limitsMemory: `${plan.memoryMb}m`,
         limitsCpus: String(plan.cpus),
         baseDirectory: app.root_directory ?? undefined,
+        publishDirectory: app.publish_directory ?? undefined,
+        isSpa: app.is_spa,
         installCommand: app.install_command ?? undefined,
         buildCommand: app.build_command ?? undefined,
         startCommand: app.start_command ?? undefined,
-        dockerfileLocation: app.build_pack === "dockerfile" ? app.root_directory ?? "Dockerfile" : undefined,
+        dockerfileLocation: app.build_pack === "dockerfile" ? app.dockerfile_location ?? "Dockerfile" : undefined,
+        healthCheckPath: app.health_check_path ?? undefined,
       });
       await query(
         "UPDATE apps SET coolify_app_uuid = $2, coolify_project_uuid = $3, url = $4, limits_memory = $5, limits_cpus = $6, updated_at = now() WHERE id = $1",

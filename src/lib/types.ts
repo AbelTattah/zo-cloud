@@ -85,11 +85,16 @@ export interface AppRow {
   repo_private: boolean;
   branch: string;
   build_pack: "nixpacks" | "railpack" | "static" | "dockerfile" | "dockercompose";
+  framework: string | null;
   port: number;
   root_directory: string | null;
+  publish_directory: string | null;
+  is_spa: boolean;
+  dockerfile_location: string | null;
   install_command: string | null;
   build_command: string | null;
   start_command: string | null;
+  health_check_path: string | null;
   coolify_project_uuid: string | null;
   coolify_app_uuid: string | null;
   coolify_private_key_uuid: string | null;

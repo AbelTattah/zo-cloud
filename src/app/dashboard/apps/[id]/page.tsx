@@ -4,8 +4,10 @@ import { ActionButton } from "@/components/ActionButton";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { RefreshButton } from "@/components/RefreshButton";
 import { CopyField } from "@/components/CopyField";
+import { DeploySettingsForm } from "@/components/DeploySettingsForm";
 import { DomainManager } from "@/components/DomainManager";
 import { EnvManager } from "@/components/EnvManager";
+import { type DeployConfig, presetLabel } from "@/lib/app-presets";
 import { requireUser } from "@/lib/auth";
 import { getAppLogs, getDeployment } from "@/lib/coolify";
 import { query } from "@/lib/db";
@@ -50,6 +52,19 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
   }
   const logs = [deployLogs, liveLogs].filter(Boolean).join("\n\n").trim();
   const badge = statusBadge(app.status);
+  const initialConfig: DeployConfig = {
+    framework: app.framework ?? "other",
+    buildPack: app.build_pack === "dockercompose" ? "dockerfile" : app.build_pack,
+    port: String(app.port),
+    rootDirectory: app.root_directory ?? "",
+    publishDirectory: app.publish_directory ?? "",
+    isSpa: app.is_spa,
+    dockerfileLocation: app.dockerfile_location ?? "",
+    installCommand: app.install_command ?? "",
+    buildCommand: app.build_command ?? "",
+    startCommand: app.start_command ?? "",
+    healthCheckPath: app.health_check_path ?? "",
+  };
 
   return (
     <div className="space-y-6">
@@ -88,6 +103,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
           )}
         </div>
         <p className="mt-1 text-[13px] text-[#5d657a]">
+          {app.framework ? `${presetLabel(app.framework)} · ` : ""}
           {app.repo_url.replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\.git$/, "")} · branch {app.branch} · {app.build_pack} · port {app.port}
           {app.repo_private && " · private repo (deploy key)"}
         </p>
@@ -132,6 +148,20 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
           <div className="mt-1 text-[12px] text-[#5d657a]">Updated {new Date(app.updated_at).toLocaleString()}</div>
         </div>
       </div>
+
+      <section className="card space-y-4">
+        <div>
+          <h3 className="font-display text-[17px] font-bold text-[#07080c]">Deployment settings</h3>
+          <p className="mt-1 text-[13px] text-[#5d657a]">
+            App type, build method, port, directories, commands and health check. Saving applies the change and redeploys the app.
+          </p>
+        </div>
+        {canManage ? (
+          <DeploySettingsForm appId={app.id} initial={initialConfig} />
+        ) : (
+          <p className="text-[13px] text-[#5d657a]">Only owners and admins can edit deployment settings.</p>
+        )}
+      </section>
 
       <section className="card space-y-4">
         <div>

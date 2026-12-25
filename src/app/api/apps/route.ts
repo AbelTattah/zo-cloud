@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
+import { parseAppConfig } from "@/lib/app-presets";
 import { logAudit } from "@/lib/audit";
 import { createPrivateKey, deletePrivateKey } from "@/lib/coolify";
 import { decryptSecret } from "@/lib/crypto";
@@ -17,8 +18,6 @@ import { enqueue } from "@/lib/queue";
 import { generateDeployKey } from "@/lib/ssh";
 import type { AppRow } from "@/lib/types";
 import { countApps, isUsableWorkspace, randomSuffix, subscriptionBlocker, getWorkspaceRole } from "@/lib/workspaces";
-
-const BUILD_PACKS = ["nixpacks", "railpack", "static", "dockerfile"] as const;
 
 function slugify(value: string): string {
   return (
@@ -54,18 +53,27 @@ export async function POST(req: Request) {
     repoFullName?: string;
     repoUrl?: string;
     branch?: string;
+    framework?: string;
     buildPack?: string;
-    port?: number;
+    port?: number | string;
     rootDirectory?: string;
+    publishDirectory?: string;
+    isSpa?: boolean;
+    dockerfileLocation?: string;
     installCommand?: string;
     buildCommand?: string;
     startCommand?: string;
+    healthCheckPath?: string;
     envs?: Array<{ key?: string; value?: string; isBuild?: boolean }>;
   }>(req);
   if (!body) return jsonError("Invalid request");
 
   const name = (body.name ?? "").trim().slice(0, 60);
   if (name.length < 1) return jsonError("Give your app a name");
+
+  const parsedConfig = parseAppConfig(body);
+  if (!parsedConfig.ok) return jsonError(parsedConfig.error);
+  const config = parsedConfig.value;
 
   let repoUrl = (body.repoUrl ?? "").trim();
   const repoFullName = (body.repoFullName ?? "").trim();
@@ -118,18 +126,6 @@ export async function POST(req: Request) {
     }
   }
 
-  const buildPack = (body.buildPack ?? "nixpacks") as (typeof BUILD_PACKS)[number];
-  if (!BUILD_PACKS.includes(buildPack)) return jsonError("Unsupported build pack");
-
-  const defaultPort = buildPack === "static" ? 80 : 3000;
-  const port = body.port === undefined || body.port === null ? defaultPort : Number(body.port);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) return jsonError("Port must be a number between 1 and 65535");
-
-  const rootDirectory = (body.rootDirectory ?? "").trim().slice(0, 200) || null;
-  const installCommand = (body.installCommand ?? "").trim().slice(0, 500) || null;
-  const buildCommand = (body.buildCommand ?? "").trim().slice(0, 500) || null;
-  const startCommand = (body.startCommand ?? "").trim().slice(0, 500) || null;
-
   const envs: Array<{ key: string; value: string; isBuild: boolean }> = [];
   for (const raw of body.envs ?? []) {
     const key = (raw.key ?? "").trim();
@@ -175,24 +171,29 @@ export async function POST(req: Request) {
   try {
     const app = await withTransaction(async (client) => {
       const res = await client.query<AppRow>(
-        `INSERT INTO apps (workspace_id, name, subdomain, repo_url, branch, build_pack, port, root_directory, install_command, build_command, start_command, repo_private, coolify_private_key_uuid, github_deploy_key_id, github_deploy_key_user_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING *`,
+        `INSERT INTO apps (workspace_id, name, subdomain, repo_url, branch, build_pack, port, root_directory, install_command, build_command, start_command, repo_private, coolify_private_key_uuid, github_deploy_key_id, github_deploy_key_user_id, framework, publish_directory, is_spa, dockerfile_location, health_check_path)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING *`,
         [
           workspace.id,
           name,
           subdomain,
           repoUrl,
           branch,
-          buildPack,
-          port,
-          rootDirectory,
-          installCommand,
-          buildCommand,
-          startCommand,
+          config.buildPack,
+          config.port,
+          config.rootDirectory,
+          config.installCommand,
+          config.buildCommand,
+          config.startCommand,
           repoIsPrivate,
           coolifyKeyUuid,
           deployKeyId,
           repoIsPrivate ? ctx.user.id : null,
+          config.framework,
+          config.publishDirectory,
+          config.isSpa,
+          config.dockerfileLocation,
+          config.healthCheckPath,
         ],
       );
       const created = res.rows[0];
@@ -214,7 +215,7 @@ export async function POST(req: Request) {
       action: "app.create",
       targetType: "app",
       targetId: app.id,
-      detail: { name, repoUrl, branch, buildPack, port, envCount: envs.length, private: repoIsPrivate },
+      detail: { name, repoUrl, branch, framework: config.framework, buildPack: config.buildPack, port: config.port, envCount: envs.length, private: repoIsPrivate },
       ip: clientIp(req),
     });
     return NextResponse.json({ ok: true, appId: app.id, redirect: `/dashboard/apps/${app.id}` });

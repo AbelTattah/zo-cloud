@@ -118,6 +118,9 @@ export function SideNav({
               Admin panel
             </Link>
           )}
+          <Link href="/docs" className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-[#3f4760] hover:bg-[#f4f5f8] hover:text-[#07080c]">
+            Documentation
+          </Link>
           <Link href="/status" className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-[#3f4760] hover:bg-[#f4f5f8] hover:text-[#07080c]">
             System status
           </Link>
@@ -170,6 +173,12 @@ export function SideNav({
               </Link>
             );
           })}
+          <Link href="/docs" className="shrink-0 px-3 py-1.5 text-[13px] text-[#3f4760]">
+            Docs
+          </Link>
+          <Link href="/status" className="shrink-0 px-3 py-1.5 text-[13px] text-[#3f4760]">
+            Status
+          </Link>
           {isAdmin && (
             <Link href="/admin" className="shrink-0 px-3 py-1.5 text-[13px] font-semibold text-[#c2410c]">
               Admin

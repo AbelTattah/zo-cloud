@@ -243,6 +243,11 @@ ALTER TABLE apps ADD COLUMN IF NOT EXISTS repo_private boolean NOT NULL DEFAULT 
 ALTER TABLE apps ADD COLUMN IF NOT EXISTS coolify_private_key_uuid text;
 ALTER TABLE apps ADD COLUMN IF NOT EXISTS github_deploy_key_id bigint;
 ALTER TABLE apps ADD COLUMN IF NOT EXISTS github_deploy_key_user_id uuid REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS framework text;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS publish_directory text;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS is_spa boolean NOT NULL DEFAULT false;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS dockerfile_location text;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS health_check_path text;
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS login_notifications boolean NOT NULL DEFAULT true;
 
