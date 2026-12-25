@@ -47,6 +47,7 @@ export interface AppRow {
   name: string;
   subdomain: string;
   repo_url: string;
+  repo_private: boolean;
   branch: string;
   build_pack: "nixpacks" | "railpack" | "static" | "dockerfile" | "dockercompose";
   port: number;
@@ -56,6 +57,9 @@ export interface AppRow {
   start_command: string | null;
   coolify_project_uuid: string | null;
   coolify_app_uuid: string | null;
+  coolify_private_key_uuid: string | null;
+  github_deploy_key_id: string | null;
+  github_deploy_key_user_id: string | null;
   url: string | null;
   custom_domains: string[];
   status: string;

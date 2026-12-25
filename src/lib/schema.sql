@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS apps (
   name text NOT NULL,
   subdomain text NOT NULL UNIQUE,
   repo_url text NOT NULL,
+  repo_private boolean NOT NULL DEFAULT false,
   branch text NOT NULL DEFAULT 'main',
   build_pack text NOT NULL DEFAULT 'nixpacks',
   port integer NOT NULL DEFAULT 3000,
@@ -90,6 +91,9 @@ CREATE TABLE IF NOT EXISTS apps (
   start_command text,
   coolify_project_uuid text,
   coolify_app_uuid text UNIQUE,
+  coolify_private_key_uuid text,
+  github_deploy_key_id bigint,
+  github_deploy_key_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
   url text,
   custom_domains text[] NOT NULL DEFAULT '{}',
   status text NOT NULL DEFAULT 'provisioning',
@@ -234,3 +238,8 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE INDEX IF NOT EXISTS audit_logs_ws_idx ON audit_logs(workspace_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS audit_logs_created_idx ON audit_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS audit_logs_action_idx ON audit_logs(action);
+
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS repo_private boolean NOT NULL DEFAULT false;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS coolify_private_key_uuid text;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS github_deploy_key_id bigint;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS github_deploy_key_user_id uuid REFERENCES users(id) ON DELETE SET NULL;

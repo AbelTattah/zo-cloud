@@ -1,9 +1,20 @@
 import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
 import { logAudit } from "@/lib/audit";
+import { createPrivateKey, deletePrivateKey } from "@/lib/coolify";
+import { decryptSecret } from "@/lib/crypto";
 import { query, withTransaction } from "@/lib/db";
+import {
+  addGithubDeployKey,
+  fetchGithubRepo,
+  GithubApiError,
+  githubRepoFullName,
+  removeGithubDeployKey,
+  type GithubRepoDetails,
+} from "@/lib/github";
 import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { enqueue } from "@/lib/queue";
+import { generateDeployKey } from "@/lib/ssh";
 import type { AppRow } from "@/lib/types";
 import { countApps, isUsableWorkspace, randomSuffix, subscriptionBlocker, getWorkspaceRole } from "@/lib/workspaces";
 
@@ -77,6 +88,36 @@ export async function POST(req: Request) {
   const branch = (body.branch ?? "main").trim() || "main";
   if (!/^[A-Za-z0-9._/-]{1,100}$/.test(branch)) return jsonError("Invalid branch name");
 
+  const githubFullName = githubRepoFullName(repoUrl);
+  let repoIsPrivate = false;
+  let githubToken: string | null = null;
+  if (githubFullName) {
+    githubToken = decryptSecret(ctx.user.github_token);
+    let details: GithubRepoDetails | null | undefined;
+    try {
+      details = await fetchGithubRepo(githubToken, githubFullName);
+    } catch (err) {
+      if (githubToken && err instanceof GithubApiError && err.status === 401) {
+        return jsonError("Your GitHub connection expired. Reconnect GitHub in Settings and try again.");
+      }
+      details = undefined;
+    }
+    if (details === null) {
+      return jsonError(
+        githubToken
+          ? "We couldn't find that GitHub repository, or your GitHub account doesn't have access to it."
+          : "That GitHub repository is private or doesn't exist. Connect your GitHub account in Settings to deploy private repositories.",
+      );
+    }
+    if (details?.private) {
+      if (!githubToken) return jsonError("Connect your GitHub account in Settings to deploy private repositories.");
+      if (!details.permissions?.admin) {
+        return jsonError(`You need admin access to ${details.full_name} so Tattah Cloud can add a read-only deploy key.`, 403);
+      }
+      repoIsPrivate = true;
+    }
+  }
+
   const buildPack = (body.buildPack ?? "nixpacks") as (typeof BUILD_PACKS)[number];
   if (!BUILD_PACKS.includes(buildPack)) return jsonError("Unsupported build pack");
 
@@ -105,12 +146,54 @@ export async function POST(req: Request) {
   }
 
   const subdomain = await uniqueSubdomain(name);
+
+  let coolifyKeyUuid: string | null = null;
+  let deployKeyId: number | null = null;
+  if (repoIsPrivate && githubFullName && githubToken) {
+    const { privateKey, publicKey } = generateDeployKey(`tattah-cloud-${subdomain}`);
+    try {
+      coolifyKeyUuid = await createPrivateKey({ name: `tattah-${subdomain}`, privateKey, description: `Deploy key for ${githubFullName}` });
+    } catch (err) {
+      console.error("create deploy key failed", err);
+      return jsonError("Could not prepare the deploy key with the hosting provider. Try again in a moment.", 502);
+    }
+    try {
+      const key = await addGithubDeployKey(githubToken, githubFullName, `tattah-cloud-${subdomain}`, publicKey);
+      deployKeyId = key.id;
+    } catch (err) {
+      await deletePrivateKey(coolifyKeyUuid).catch(() => undefined);
+      if (err instanceof GithubApiError) {
+        if (err.status === 403 || err.status === 404) {
+          return jsonError(`GitHub refused to add a deploy key to ${githubFullName}. Make sure your GitHub account has admin access to the repository.`, 403);
+        }
+        return jsonError(`GitHub could not add a deploy key to ${githubFullName}${err.message ? `: ${err.message}` : ""}.`, 502);
+      }
+      return jsonError("Could not reach GitHub to add a deploy key. Try again.", 502);
+    }
+  }
+
   try {
     const app = await withTransaction(async (client) => {
       const res = await client.query<AppRow>(
-        `INSERT INTO apps (workspace_id, name, subdomain, repo_url, branch, build_pack, port, root_directory, install_command, build_command, start_command)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
-        [workspace.id, name, subdomain, repoUrl, branch, buildPack, port, rootDirectory, installCommand, buildCommand, startCommand],
+        `INSERT INTO apps (workspace_id, name, subdomain, repo_url, branch, build_pack, port, root_directory, install_command, build_command, start_command, repo_private, coolify_private_key_uuid, github_deploy_key_id, github_deploy_key_user_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING *`,
+        [
+          workspace.id,
+          name,
+          subdomain,
+          repoUrl,
+          branch,
+          buildPack,
+          port,
+          rootDirectory,
+          installCommand,
+          buildCommand,
+          startCommand,
+          repoIsPrivate,
+          coolifyKeyUuid,
+          deployKeyId,
+          repoIsPrivate ? ctx.user.id : null,
+        ],
       );
       const created = res.rows[0];
       for (const env of envs) {
@@ -131,11 +214,15 @@ export async function POST(req: Request) {
       action: "app.create",
       targetType: "app",
       targetId: app.id,
-      detail: { name, repoUrl, branch, buildPack, port, envCount: envs.length },
+      detail: { name, repoUrl, branch, buildPack, port, envCount: envs.length, private: repoIsPrivate },
       ip: clientIp(req),
     });
     return NextResponse.json({ ok: true, appId: app.id, redirect: `/dashboard/apps/${app.id}` });
   } catch (err) {
+    if (deployKeyId && githubFullName && githubToken) {
+      await removeGithubDeployKey(githubToken, githubFullName, deployKeyId).catch(() => undefined);
+    }
+    if (coolifyKeyUuid) await deletePrivateKey(coolifyKeyUuid).catch(() => undefined);
     console.error("create app failed", err);
     return jsonError("Could not create the app. Try again.", 500);
   }

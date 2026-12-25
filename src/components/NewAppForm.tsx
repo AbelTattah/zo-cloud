@@ -130,8 +130,16 @@ export function NewAppForm({ repos }: { repos: RepoOption[] }) {
             </div>
           </div>
         )}
-        {mode === "repo" && (
-          <p className="mt-2 text-[12px] text-[#5d657a]">Private repos are cloned using our GitHub connection. Make sure the Tattah Cloud GitHub account has access to the repo.</p>
+        {mode === "repo" ? (
+          <p className="mt-2 text-[12px] text-[#5d657a]">
+            {repo?.private
+              ? "Private repository: Tattah Cloud adds a read-only deploy key automatically. Your GitHub account needs admin access to this repo."
+              : "Private GitHub repositories work too — Tattah Cloud adds a read-only deploy key automatically."}
+          </p>
+        ) : (
+          <p className="mt-2 text-[12px] text-[#5d657a]">
+            Deploying a private GitHub repo? Connect GitHub in Settings first — we add a read-only deploy key automatically.
+          </p>
         )}
       </div>
 

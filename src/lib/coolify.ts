@@ -75,6 +75,19 @@ export interface CreateAppInput {
   buildCommand?: string;
   startCommand?: string;
   dockerfileLocation?: string;
+  privateKeyUuid?: string;
+}
+
+export async function createPrivateKey(input: { name: string; privateKey: string; description?: string }): Promise<string> {
+  const res = await cApi<{ uuid: string }>("/security/keys", {
+    method: "POST",
+    body: { name: input.name, description: input.description ?? "Tattah Cloud deploy key", private_key: input.privateKey },
+  });
+  return res.uuid;
+}
+
+export async function deletePrivateKey(uuid: string): Promise<void> {
+  await cApi(`/security/keys/${uuid}`, { method: "DELETE" });
 }
 
 export async function createApplication(input: CreateAppInput): Promise<string> {
@@ -103,6 +116,11 @@ export async function createApplication(input: CreateAppInput): Promise<string> 
   if (input.startCommand) body.start_command = input.startCommand;
   if (input.dockerfileLocation) body.dockerfile_location = input.dockerfileLocation;
   if (input.buildPack === "static") body.is_static = true;
+  if (input.privateKeyUuid) {
+    body.private_key_uuid = input.privateKeyUuid;
+    const res = await cApi<{ uuid: string }>("/applications/private-deploy-key", { method: "POST", body });
+    return res.uuid;
+  }
   const res = await cApi<{ uuid: string }>("/applications/public", { method: "POST", body });
   return res.uuid;
 }

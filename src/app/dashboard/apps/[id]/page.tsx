@@ -89,6 +89,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
         </div>
         <p className="mt-1 text-[13px] text-[#5d657a]">
           {app.repo_url.replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\.git$/, "")} · branch {app.branch} · {app.build_pack} · port {app.port}
+          {app.repo_private && " · private repo (deploy key)"}
         </p>
       </div>
 

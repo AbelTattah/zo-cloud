@@ -4,6 +4,7 @@ import {
   createPostgresDatabase,
   deleteApplication,
   deleteDatabase,
+  deletePrivateKey,
   getDatabase,
   getDeployment,
   setEnv,
@@ -13,6 +14,8 @@ import {
   stopDatabase,
   triggerDeploy,
 } from "./coolify";
+import { decryptSecret } from "./crypto";
+import { githubRepoFullName, githubSshUrl, removeGithubDeployKey } from "./github";
 import { query, one } from "./db";
 import { sendMail } from "./mail";
 import { PLANS } from "./plans";
@@ -55,14 +58,21 @@ async function handleProvisionApp(payload: Record<string, unknown>): Promise<voi
       const plan = planFor(ws);
       const url = `https://${app.subdomain}.${cfg.baseDomain}`;
       const domains = [url, ...app.custom_domains.map((d) => `https://${d}`)];
+      let repoUrl = app.repo_url;
+      if (app.repo_private) {
+        const fullName = githubRepoFullName(app.repo_url);
+        if (!fullName || !app.coolify_private_key_uuid) throw new Error("Private repository deploy key is missing");
+        repoUrl = githubSshUrl(fullName);
+      }
       coolifyAppUuid = await createApplication({
         projectUuid,
         name: `${app.subdomain}`,
-        repoUrl: app.repo_url,
+        repoUrl,
         branch: app.branch,
         buildPack: app.build_pack,
         port: app.port,
         domains,
+        privateKeyUuid: app.coolify_private_key_uuid ?? undefined,
         limitsMemory: `${plan.memoryMb}m`,
         limitsCpus: String(plan.cpus),
         baseDirectory: app.root_directory ?? undefined,
@@ -221,6 +231,27 @@ async function handleDeleteApp(payload: Record<string, unknown>): Promise<void> 
       await deleteApplication(app.coolify_app_uuid);
     } catch (err) {
       console.warn("deleteApplication failed (continuing)", errMsg(err));
+    }
+  }
+  if (app.repo_private && app.github_deploy_key_id) {
+    const fullName = githubRepoFullName(app.repo_url);
+    if (fullName) {
+      try {
+        let owner: UserRow | null = null;
+        if (app.github_deploy_key_user_id) owner = await one<UserRow>("SELECT * FROM users WHERE id = $1", [app.github_deploy_key_user_id]);
+        if (!owner) owner = await one<UserRow>("SELECT u.* FROM users u JOIN workspaces w ON w.owner_id = u.id WHERE w.id = $1", [app.workspace_id]);
+        const token = decryptSecret(owner?.github_token);
+        if (token) await removeGithubDeployKey(token, fullName, app.github_deploy_key_id);
+      } catch (err) {
+        console.warn("removeGithubDeployKey failed (continuing)", errMsg(err));
+      }
+    }
+  }
+  if (app.coolify_private_key_uuid) {
+    try {
+      await deletePrivateKey(app.coolify_private_key_uuid);
+    } catch (err) {
+      console.warn("deletePrivateKey failed (continuing)", errMsg(err));
     }
   }
   await query("UPDATE apps SET status = 'deleted', updated_at = now() WHERE id = $1", [app.id]);
