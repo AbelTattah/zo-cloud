@@ -32,6 +32,15 @@ function tail(text: string, max = 1500): string {
   return text.length > max ? text.slice(-max) : text;
 }
 
+const DEPLOY_SYNC_TIMEOUT_MS = 60 * 60_000;
+const DEPLOY_SYNC_INTERVAL_MS = 5000;
+
+function deploySyncStartedAt(payload: Record<string, unknown>, ticks: number): number {
+  const startedAt = Number(payload.startedAt);
+  if (Number.isFinite(startedAt) && startedAt > 0) return startedAt;
+  return Date.now() - ticks * DEPLOY_SYNC_INTERVAL_MS;
+}
+
 async function ensureWorkspaceProject(ws: WorkspaceRow): Promise<string> {
   if (ws.coolify_project_uuid) return ws.coolify_project_uuid;
   const { createProject } = await import("./coolify");
@@ -127,7 +136,7 @@ async function handleDeployApp(payload: Record<string, unknown>): Promise<void> 
       [app.id, deploymentUuid],
     );
     const { enqueue } = await import("./queue");
-    await enqueue("sync_deployment", { appId: app.id, deploymentUuid, ticks: 0 }, new Date(Date.now() + 6000));
+    await enqueue("sync_deployment", { appId: app.id, deploymentUuid, ticks: 0, startedAt: Date.now() }, new Date(Date.now() + 6000));
   } catch (err) {
     await query("UPDATE apps SET status = 'failed', last_error = $2, updated_at = now() WHERE id = $1", [app.id, tail(errMsg(err), 1000)]);
     throw err;
@@ -138,6 +147,7 @@ async function handleSyncDeployment(payload: Record<string, unknown>): Promise<v
   const appId = String(payload.appId ?? "");
   const deploymentUuid = String(payload.deploymentUuid ?? "");
   const ticks = Number(payload.ticks ?? 0);
+  const startedAt = deploySyncStartedAt(payload, ticks);
   const app = await one<AppRow>("SELECT * FROM apps WHERE id = $1", [appId]);
   if (!app || app.status === "deleted") return;
   if (app.last_deployment_uuid !== deploymentUuid) return;
@@ -146,8 +156,11 @@ async function handleSyncDeployment(payload: Record<string, unknown>): Promise<v
   try {
     dep = await getDeployment(deploymentUuid);
   } catch (err) {
-    if (ticks < 120) await enqueue("sync_deployment", { appId, deploymentUuid, ticks: ticks + 1 }, new Date(Date.now() + 5000));
-    else await query("UPDATE apps SET status = 'failed', last_error = $2, updated_at = now() WHERE id = $1", [app.id, errMsg(err)]);
+    if (Date.now() - startedAt < DEPLOY_SYNC_TIMEOUT_MS) {
+      await enqueue("sync_deployment", { appId, deploymentUuid, ticks: ticks + 1, startedAt }, new Date(Date.now() + DEPLOY_SYNC_INTERVAL_MS));
+    } else {
+      await query("UPDATE apps SET status = 'failed', last_error = $2, updated_at = now() WHERE id = $1", [app.id, errMsg(err)]);
+    }
     return;
   }
   if (dep.failed) {
@@ -172,10 +185,10 @@ async function handleSyncDeployment(payload: Record<string, unknown>): Promise<v
     return;
   }
   await query("UPDATE apps SET status = 'deploying', last_deployment_status = $2, updated_at = now() WHERE id = $1", [app.id, dep.status]);
-  if (ticks < 120) {
-    await enqueue("sync_deployment", { appId, deploymentUuid, ticks: ticks + 1 }, new Date(Date.now() + 5000));
+  if (Date.now() - startedAt < DEPLOY_SYNC_TIMEOUT_MS) {
+    await enqueue("sync_deployment", { appId, deploymentUuid, ticks: ticks + 1, startedAt }, new Date(Date.now() + DEPLOY_SYNC_INTERVAL_MS));
   } else {
-    await query("UPDATE apps SET status = 'failed', last_error = 'Deployment timed out while building. Check the logs.', updated_at = now() WHERE id = $1", [app.id]);
+    await query("UPDATE apps SET status = 'failed', last_error = 'Deployment timed out after 60 minutes while building. Check the logs.', updated_at = now() WHERE id = $1", [app.id]);
   }
 }
 
