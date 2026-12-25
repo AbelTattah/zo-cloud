@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
 import { parseAppConfig } from "@/lib/app-presets";
 import { logAudit } from "@/lib/audit";
-import { updateApplication } from "@/lib/coolify";
+import { coolifyDirectory, coolifyFilePath, updateApplication } from "@/lib/coolify";
 import { query } from "@/lib/db";
 import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { enqueue } from "@/lib/queue";
@@ -53,20 +53,21 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
   if (app.coolify_app_uuid) {
     try {
-      await updateApplication(app.coolify_app_uuid, {
+      const patch: Record<string, unknown> = {
         build_pack: cfg.buildPack,
         is_static: isStatic,
         is_spa: isStatic && cfg.isSpa,
         ports_exposes: String(cfg.port),
-        base_directory: cfg.rootDirectory,
-        publish_directory: isStatic ? cfg.publishDirectory : null,
-        dockerfile_location: isDocker ? cfg.dockerfileLocation ?? "Dockerfile" : null,
+        base_directory: coolifyDirectory(cfg.rootDirectory),
+        publish_directory: isStatic ? coolifyDirectory(cfg.publishDirectory) : null,
+        dockerfile_location: isDocker ? coolifyFilePath(cfg.dockerfileLocation) : null,
         install_command: cfg.installCommand,
         build_command: cfg.buildCommand,
         start_command: cfg.startCommand,
         health_check_enabled: Boolean(cfg.healthCheckPath),
-        health_check_path: cfg.healthCheckPath,
-      });
+      };
+      if (cfg.healthCheckPath) patch.health_check_path = cfg.healthCheckPath;
+      await updateApplication(app.coolify_app_uuid, patch);
     } catch (err) {
       return jsonError(`The hosting provider rejected these settings: ${err instanceof Error ? err.message : "unknown error"}`, 502);
     }

@@ -222,7 +222,7 @@ function cleanRelPath(raw: unknown, allowDot: boolean): { ok: true; value: strin
   s = s.replace(/^\.\//, "").replace(/\/+$/, "");
   if (!s || s.length > 200 || s.startsWith("/")) return { ok: false };
   const segments = s.split("/");
-  if (segments.some((seg) => !seg || seg === "." || seg === ".." || !/^[A-Za-z0-9._@+ -]+$/.test(seg))) return { ok: false };
+  if (segments.some((seg) => !seg || seg === "." || seg === ".." || !/^[A-Za-z0-9._~@+-]+$/.test(seg))) return { ok: false };
   return { ok: true, value: s };
 }
 
@@ -269,8 +269,8 @@ export function parseAppConfig(input: {
   let healthCheckPath: string | null = null;
   if (typeof input.healthCheckPath === "string" && input.healthCheckPath.trim()) {
     healthCheckPath = input.healthCheckPath.trim();
-    if (healthCheckPath.length > 200 || !/^\/[A-Za-z0-9._~\-/?&=%:@+]*$/.test(healthCheckPath)) {
-      return { ok: false, error: "Health check path must start with / and use URL-safe characters, e.g. /api/health" };
+    if (healthCheckPath.length > 200 || !/^\/[A-Za-z0-9/\-_.~%,;]+$/.test(healthCheckPath)) {
+      return { ok: false, error: "Health check path must start with / and only use letters, numbers, / - _ . ~ % , ; (e.g. /api/health)" };
     }
   }
 

@@ -93,6 +93,24 @@ export async function deletePrivateKey(uuid: string): Promise<void> {
   await cApi(`/security/keys/${uuid}`, { method: "DELETE" });
 }
 
+export function coolifyDirectory(path: string | null | undefined): string {
+  const trimmed = (path ?? "").trim();
+  if (!trimmed || trimmed === "." || trimmed === "/" || trimmed === "./") return "/";
+  const clean = trimmed.replace(/^\.\//, "").replace(/^\/+/, "").replace(/\/+$/, "");
+  return `/${clean}`;
+}
+
+export function coolifyFilePath(path: string | null | undefined, fallback = "Dockerfile"): string {
+  const trimmed = (path ?? "").trim();
+  const clean = trimmed.replace(/^\.\//, "").replace(/^\/+/, "").replace(/\/+$/, "");
+  return `/${clean || fallback}`;
+}
+
+export function coolifyHealthPath(path: string): string {
+  const trimmed = path.trim();
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+}
+
 export async function createApplication(input: CreateAppInput): Promise<string> {
   const cfg = await coolifyConfig();
   const body: Record<string, unknown> = {
@@ -113,15 +131,15 @@ export async function createApplication(input: CreateAppInput): Promise<string> 
   };
   if (input.limitsMemory) body.limits_memory = input.limitsMemory;
   if (input.limitsCpus) body.limits_cpus = input.limitsCpus;
-  if (input.baseDirectory) body.base_directory = input.baseDirectory;
-  if (input.publishDirectory) body.publish_directory = input.publishDirectory;
+  if (input.baseDirectory) body.base_directory = coolifyDirectory(input.baseDirectory);
+  if (input.publishDirectory) body.publish_directory = coolifyDirectory(input.publishDirectory);
   if (input.installCommand) body.install_command = input.installCommand;
   if (input.buildCommand) body.build_command = input.buildCommand;
   if (input.startCommand) body.start_command = input.startCommand;
-  if (input.dockerfileLocation) body.dockerfile_location = input.dockerfileLocation;
+  if (input.dockerfileLocation) body.dockerfile_location = coolifyFilePath(input.dockerfileLocation);
   if (input.healthCheckPath) {
     body.health_check_enabled = true;
-    body.health_check_path = input.healthCheckPath;
+    body.health_check_path = coolifyHealthPath(input.healthCheckPath);
   } else {
     body.health_check_enabled = false;
   }
