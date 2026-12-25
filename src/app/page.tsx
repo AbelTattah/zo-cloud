@@ -62,12 +62,6 @@ const strip = [
   { title: "Support from Accra", body: "Call 024 825 2770 or email us. We reply within one business day." },
 ];
 
-const previewApps = [
-  { name: "storefront", repo: "tattah/storefront · main", status: "Running", badge: "badge-green", url: "storefront.apps.tattahtech.com" },
-  { name: "api-server", repo: "tattah/api · main", status: "Deploying", badge: "badge-amber", url: "api.apps.tattahtech.com" },
-  { name: "docs", repo: "tattah/docs · main", status: "Running", badge: "badge-green", url: "docs.apps.tattahtech.com" },
-];
-
 export default async function LandingPage() {
   const user = await getCurrentUser().catch(() => null);
   return (
@@ -98,6 +92,9 @@ export default async function LandingPage() {
               <a href="#pricing" className="nav-link">
                 Pricing
               </a>
+              <Link href="/docs" className="nav-link">
+                Docs
+              </Link>
               <Link href="/status" className="nav-link">
                 Status
               </Link>
@@ -125,8 +122,8 @@ export default async function LandingPage() {
       </header>
 
       <section className="hero-b">
-        <div className="container-x relative z-10 grid gap-12 pt-12 pb-4 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-16 lg:pb-8">
-          <div>
+        <div className="container-x relative z-10 pt-12 pb-4 lg:pt-16 lg:pb-8">
+          <div className="max-w-2xl">
             <h1 className="text-[40px] leading-[1.06] sm:text-[54px]">
               Deploy your apps from Ghana.
               <br />
@@ -145,46 +142,6 @@ export default async function LandingPage() {
               </a>
             </div>
             <p className="mt-4 text-[13px] text-white/55">No card required for the trial · Cancel any time · Card or MoMo</p>
-          </div>
-
-          <div className="border border-[#dfe2ea] bg-white text-[#0c1530] shadow-2xl shadow-black/40">
-            <div className="flex items-center justify-between border-b border-[#dfe2ea] bg-[#f8f9fb] px-4 py-3">
-              <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#07080c]">
-                <span className="h-2 w-2 bg-[#ff6922]" />
-                Workspace · tattah-demo
-              </div>
-              <span className="badge badge-orange">Pro plan</span>
-            </div>
-            <div className="space-y-3 p-4">
-              <div className="flex items-center justify-between">
-                <div className="font-display text-[15px] font-bold text-[#07080c]">Apps</div>
-                <span className="text-[12px] text-[#5d657a]">3 apps · 1 database</span>
-              </div>
-              {previewApps.map((a) => (
-                <div key={a.name} className="flex items-start justify-between gap-3 border border-[#dfe2ea] px-3 py-2.5">
-                  <div className="min-w-0">
-                    <div className="truncate text-[13.5px] font-semibold text-[#07080c]">{a.name}</div>
-                    <div className="truncate text-[11.5px] text-[#5d657a]">{a.repo}</div>
-                    <div className="mono mt-1 truncate text-[11px] text-[#3f4760]">{a.url}</div>
-                  </div>
-                  <span className={`badge ${a.badge}`}>{a.status}</span>
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-3 divide-x divide-[#dfe2ea] border-t border-[#dfe2ea] bg-[#f8f9fb] text-center">
-              <div className="px-3 py-3">
-                <div className="font-display text-[19px] font-bold text-[#07080c]">3</div>
-                <div className="text-[11.5px] text-[#5d657a]">Apps</div>
-              </div>
-              <div className="px-3 py-3">
-                <div className="font-display text-[19px] font-bold text-[#07080c]">1</div>
-                <div className="text-[11.5px] text-[#5d657a]">Database</div>
-              </div>
-              <div className="px-3 py-3">
-                <div className="font-display text-[19px] font-bold text-[#07080c]">₵149</div>
-                <div className="text-[11.5px] text-[#5d657a]">per month</div>
-              </div>
-            </div>
           </div>
         </div>
         <span className="hero-bar" aria-hidden="true" />
@@ -346,6 +303,9 @@ export default async function LandingPage() {
                 </a>
                 <Link href="/status" className="f-link">
                   System status
+                </Link>
+                <Link href="/docs" className="f-link">
+                  Documentation
                 </Link>
                 <Link href="/login" className="f-link">
                   Log in
