@@ -3,9 +3,11 @@ import { ActionButton } from "@/components/ActionButton";
 import { AdminNav } from "@/components/AdminNav";
 import { AdminSettingsForm } from "@/components/AdminSettingsForm";
 import { CopyField } from "@/components/CopyField";
+import { DeployGuardPanel } from "@/components/DeployGuardPanel";
 import { Logo } from "@/components/Logo";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { runDeployChecks } from "@/lib/deploy-guard";
 import { appUrl, getSetting } from "@/lib/settings";
 import { smtpConfigured } from "@/lib/mail";
 import { fmtDateTime, fmtGhs } from "@/lib/ui";
@@ -46,7 +48,7 @@ export default async function AdminPage() {
     initial[k] = SECRETS.has(k) ? (v ? "•••• saved" : null) : v;
   }
 
-  const [workspaces, payments, jobs] = await Promise.all([
+  const [workspaces, payments, jobs, guard] = await Promise.all([
     query<{ id: string; name: string; slug: string; subscription_status: string; plan_code: string; created_at: string; apps: string }>(
       `SELECT w.id, w.name, w.slug, w.subscription_status, w.plan_code, w.created_at,
               (SELECT count(*)::text FROM apps a WHERE a.workspace_id = w.id AND a.status <> 'deleted') AS apps
@@ -56,6 +58,7 @@ export default async function AdminPage() {
     query<{ kind: string; status: string; attempts: number; last_error: string | null; created_at: string }>(
       "SELECT kind, status, attempts, last_error, created_at FROM jobs ORDER BY created_at DESC LIMIT 12",
     ),
+    runDeployChecks().catch(() => null),
   ]);
 
   return (
@@ -81,6 +84,8 @@ export default async function AdminPage() {
           <h1 className="font-display text-[28px] font-bold tracking-[-0.025em] text-[#07080c]">Platform admin</h1>
           <p className="mt-1 text-[13.5px] text-[#5d657a]">Settings saved here override environment variables. Secrets are encrypted at rest.</p>
         </div>
+
+        <DeployGuardPanel initial={guard} />
 
         <section className="card space-y-4">
           <h2 className="font-display text-[18px] font-bold text-[#07080c]">Integration URLs</h2>
