@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DeployConfigFields } from "@/components/DeployConfigFields";
+import { EnvVarsEditor } from "@/components/EnvVarsEditor";
 import { Spinner } from "@/components/Spinner";
+import { envRowsPayload, type EnvRow } from "@/lib/env-vars";
 import {
   APP_PRESETS,
   BUILD_PACKS,
@@ -48,6 +50,7 @@ export function NewAppForm({ repos, baseDomain }: { repos: RepoOption[]; baseDom
   const [manualBranch, setManualBranch] = useState("main");
   const [name, setName] = useState("");
   const [config, setConfig] = useState<DeployConfig>(() => defaultDeployConfig());
+  const [envRows, setEnvRows] = useState<EnvRow[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [detection, setDetection] = useState<{ label: string; reason: string; notes: string[] } | null>(null);
@@ -178,21 +181,11 @@ export function NewAppForm({ repos, baseDomain }: { repos: RepoOption[]; baseDom
     e.preventDefault();
     setPending(true);
     setErr(null);
-    const fd = new FormData(e.currentTarget);
-    const envRaw = String(fd.get("envText") || "");
-    const envs: Array<{ key: string; value: string; isBuild: boolean }> = [];
-    for (const line of envRaw.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const eq = trimmed.indexOf("=");
-      if (eq < 1) continue;
-      let key = trimmed.slice(0, eq).trim();
-      let isBuild = false;
-      if (key.startsWith("BUILD:")) {
-        isBuild = true;
-        key = key.slice(6).trim();
-      }
-      envs.push({ key, value: trimmed.slice(eq + 1), isBuild });
+    const { envs, error: envError } = envRowsPayload(envRows);
+    if (envError) {
+      setErr(envError);
+      setPending(false);
+      return;
     }
 
     const appName = name.trim();
@@ -432,6 +425,14 @@ export function NewAppForm({ repos, baseDomain }: { repos: RepoOption[]; baseDom
       </div>
 
       <div>
+        <span className="label">Environment variables (optional)</span>
+        <p className="mb-3 text-[12px] text-[#5d657a]">
+          Add keys and values now, or paste a .env file. Runtime variables are available while the app runs; Build + runtime variables are also available during the build. You can change these any time after creation.
+        </p>
+        <EnvVarsEditor rows={envRows} onChange={setEnvRows} idPrefix="new-app-env" />
+      </div>
+
+      <div>
         <button
           type="button"
           onClick={() => setShowAdvanced((v) => !v)}
@@ -443,26 +444,13 @@ export function NewAppForm({ repos, baseDomain }: { repos: RepoOption[]; baseDom
               Advanced settings
               {customized && <span className="badge">Customised</span>}
             </span>
-            <span className="mt-0.5 block text-[12px] text-[#5d657a]">Build method, port, directories, commands, health check and environment variables.</span>
+            <span className="mt-0.5 block text-[12px] text-[#5d657a]">Build method, port, directories, commands and health check.</span>
           </span>
           <span className="shrink-0 text-[12px] font-semibold text-[#c2410c]">{showAdvanced ? "Hide" : "Show"}</span>
         </button>
         {showAdvanced && (
           <div className="space-y-4 border border-t-0 border-[#dfe2ea] p-4">
             <DeployConfigFields config={config} onChange={patchConfig} idPrefix="new-app" />
-            <div>
-              <label className="label" htmlFor="app-env">Environment variables (optional)</label>
-              <textarea
-                id="app-env"
-                name="envText"
-                rows={4}
-                className="textarea mono text-[13px]"
-                placeholder={"DATABASE_URL=postgres://...\nBUILD: NEXT_PUBLIC_API_URL=https://api.example.com"}
-              />
-              <p className="mt-1.5 text-[12px] text-[#5d657a]">
-                One KEY=VALUE per line. Prefix with <span className="mono">BUILD:</span> for build-time variables. You can add or change these later.
-              </p>
-            </div>
           </div>
         )}
       </div>
@@ -472,7 +460,7 @@ export function NewAppForm({ repos, baseDomain }: { repos: RepoOption[]; baseDom
         {isStatic
           ? `Builds with ${packLabel} and serves ${staticDir}${config.isSpa ? " as a single-page app" : ""}.`
           : `Builds with ${packLabel}, listens on port ${config.port || "—"}${config.healthCheckPath ? ` and checks ${config.healthCheckPath}` : ""}.`}{" "}
-        Environment variables, domains and logs stay editable after creation.
+        Environment variables, build settings, domains and logs stay editable after creation.
       </div>
 
       <button type="submit" disabled={pending || detecting} className="btn btn-primary btn-lg">

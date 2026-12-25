@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { SideNav } from "@/components/SideNav";
+import { cookies } from "next/headers";
+import { DashboardShell } from "@/components/DashboardShell";
 import { requireUser } from "@/lib/auth";
 import { getActiveWorkspace, workspaceStatusLabel } from "@/lib/workspaces";
 import { PLANS } from "@/lib/plans";
@@ -17,6 +18,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!active) throw new Error("Could not load workspace");
   const { workspace, role, workspaces } = active;
   const plan = PLANS[workspace.plan_code] ?? PLANS.trial;
+  const cookieStore = await cookies();
+  const initialCollapsed = cookieStore.get("zo_sidebar_collapsed")?.value === "1";
 
   let banner: React.ReactNode = null;
   if (workspace.subscription_status === "inactive" || workspace.subscription_status === "canceled") {
@@ -62,28 +65,24 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f5f8] text-[#0c1530]">
-      <SideNav
-        user={{ name: user.name, email: user.email }}
-        workspaces={workspaces.map((w) => ({ id: w.id, name: w.name }))}
-        activeId={workspace.id}
-        isAdmin={user.is_admin}
-      />
-      <div className="lg:pl-64">
-        <main className="container-x py-8">
-          <div className="mb-7 flex flex-wrap items-end justify-between gap-3 border-b border-[#dfe2ea] pb-5">
-            <div>
-              <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">{workspace.name}</h1>
-              <p className="mt-1.5 text-[13px] text-[#5d657a]">
-                {workspaceStatusLabel(workspace)} · {plan.name}
-              </p>
-            </div>
-            {role !== "owner" && <span className="badge">{role}</span>}
-          </div>
-          {banner && <div className="mb-6">{banner}</div>}
-          {children}
-        </main>
+    <DashboardShell
+      initialCollapsed={initialCollapsed}
+      user={{ name: user.name, email: user.email }}
+      workspaces={workspaces.map((w) => ({ id: w.id, name: w.name }))}
+      activeId={workspace.id}
+      isAdmin={user.is_admin}
+    >
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-3 border-b border-[#dfe2ea] pb-5">
+        <div>
+          <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">{workspace.name}</h1>
+          <p className="mt-1.5 text-[13px] text-[#5d657a]">
+            {workspaceStatusLabel(workspace)} · {plan.name}
+          </p>
+        </div>
+        {role !== "owner" && <span className="badge">{role}</span>}
       </div>
-    </div>
+      {banner && <div className="mb-6">{banner}</div>}
+      {children}
+    </DashboardShell>
   );
 }

@@ -3,9 +3,21 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { EnvVarsEditor } from "@/components/EnvVarsEditor";
 import { Spinner } from "@/components/Spinner";
+import {
+  ENV_SCOPES,
+  envKeyError,
+  envRowsPayload,
+  scopeFromBuildTime,
+  scopeLabel,
+  scopeIsBuild,
+  type EnvRow,
+} from "@/lib/env-vars";
 
-export function EnvManager({ appId, envs }: { appId: string; envs: { key: string; value: string; buildTime: boolean }[] }) {
+type SavedEnv = { key: string; value: string; buildTime: boolean };
+
+export function EnvManager({ appId, envs }: { appId: string; envs: SavedEnv[] }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -14,11 +26,33 @@ export function EnvManager({ appId, envs }: { appId: string; envs: { key: string
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
 
-  async function add(e: React.FormEvent<HTMLFormElement>) {
+  const [drafts, setDrafts] = useState<EnvRow[]>([]);
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editValue, setEditValue] = useState("");
+  const [editScope, setEditScope] = useState("runtime");
+  const [editRevealed, setEditRevealed] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const busy = pending || removing || savingEdit;
+  const validDraftCount = drafts.filter((r) => r.key.trim()).length;
+
+  function fail(message: string) {
+    setNotice(null);
+    setError(message);
+  }
+
+  async function addDrafts(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const fd = new FormData(form);
-    const key = String(fd.get("key") ?? "").trim();
+    const { envs: toSave, error: validationError } = envRowsPayload(drafts);
+    if (validationError) {
+      fail(validationError);
+      return;
+    }
+    if (!toSave.length) {
+      fail("Add at least one variable first.");
+      return;
+    }
     setPending(true);
     setError(null);
     setNotice(null);
@@ -26,21 +60,77 @@ export function EnvManager({ appId, envs }: { appId: string; envs: { key: string
       const res = await fetch(`/api/apps/${appId}/envs`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, value: fd.get("value"), isBuild: fd.get("buildTime") === "on" }),
+        body: JSON.stringify({ envs: toSave }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        setError(data.error || "Could not save variable. Try again.");
+        fail(data.error || "Could not save variables. Try again.");
         setPending(false);
         return;
       }
-      form.reset();
-      setNotice(`${key} saved. The app is redeploying with the new value.`);
+      setDrafts([]);
+      setNotice(`${toSave.length} variable${toSave.length === 1 ? "" : "s"} saved. The app is redeploying with the new values.`);
       router.refresh();
     } catch {
-      setError("Network error. Check your connection and try again.");
+      fail("Network error. Check your connection and try again.");
     }
     setPending(false);
+  }
+
+  function startEdit(env: SavedEnv) {
+    setEditKey(env.key);
+    setEditName(env.key);
+    setEditValue(env.value);
+    setEditScope(scopeFromBuildTime(env.buildTime));
+    setEditRevealed(false);
+    setError(null);
+    setNotice(null);
+  }
+
+  function cancelEdit() {
+    if (savingEdit) return;
+    setEditKey(null);
+  }
+
+  async function saveEdit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!editKey) return;
+    const key = editName.trim();
+    if (!key) {
+      fail("Give the variable a name.");
+      return;
+    }
+    const keyErr = envKeyError(key);
+    if (keyErr) {
+      fail(`Variable name "${key}" ${keyErr}`);
+      return;
+    }
+    if (key !== editKey && envs.some((x) => x.key === key)) {
+      fail(`A variable named ${key} already exists.`);
+      return;
+    }
+    setSavingEdit(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/apps/${appId}/envs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key, value: editValue, isBuild: scopeIsBuild(editScope), originalKey: editKey }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        fail(data.error || "Could not save variable. Try again.");
+        setSavingEdit(false);
+        return;
+      }
+      setEditKey(null);
+      setNotice(`${key} updated. The app is redeploying with the new value.`);
+      router.refresh();
+    } catch {
+      fail("Network error. Check your connection and try again.");
+    }
+    setSavingEdit(false);
   }
 
   async function remove() {
@@ -53,15 +143,16 @@ export function EnvManager({ appId, envs }: { appId: string; envs: { key: string
       const res = await fetch(`/api/apps/${appId}/envs?key=${encodeURIComponent(key)}`, { method: "DELETE" });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        setError(data.error || "Could not remove variable. Try again.");
+        fail(data.error || "Could not remove variable. Try again.");
         setRemoving(false);
         setConfirmKey(null);
         return;
       }
+      if (editKey === key) setEditKey(null);
       setNotice(`${key} removed. The app is redeploying without it.`);
       router.refresh();
     } catch {
-      setError("Network error. Check your connection and try again.");
+      fail("Network error. Check your connection and try again.");
     }
     setRemoving(false);
     setConfirmKey(null);
@@ -96,6 +187,93 @@ export function EnvManager({ appId, envs }: { appId: string; envs: { key: string
             </thead>
             <tbody>
               {envs.map((env) => {
+                if (editKey === env.key) {
+                  return (
+                    <tr key={`edit-${env.key}`} className="table-row bg-[#fffaf6]">
+                      <td colSpan={4} className="px-3 py-3">
+                        <form onSubmit={saveEdit} className="space-y-2">
+                          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_160px]">
+                            <div>
+                              <label className="label" htmlFor="env-edit-key">
+                                Key
+                              </label>
+                              <input
+                                id="env-edit-key"
+                                className="input mono text-[13px]"
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                autoComplete="off"
+                                autoCapitalize="characters"
+                                spellCheck={false}
+                                disabled={savingEdit}
+                              />
+                            </div>
+                            <div>
+                              <label className="label" htmlFor="env-edit-value">
+                                Value
+                              </label>
+                              <div className="relative">
+                                <input
+                                  id="env-edit-value"
+                                  type={editRevealed ? "text" : "password"}
+                                  className="input mono pr-14 text-[13px]"
+                                  value={editValue}
+                                  onChange={(e) => setEditValue(e.target.value)}
+                                  autoComplete="off"
+                                  spellCheck={false}
+                                  disabled={savingEdit}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setEditRevealed((v) => !v)}
+                                  aria-label={editRevealed ? `Hide value of ${env.key}` : `Show value of ${env.key}`}
+                                  aria-pressed={editRevealed}
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-[#5d657a] hover:text-[#07080c]"
+                                >
+                                  {editRevealed ? "Hide" : "Show"}
+                                </button>
+                              </div>
+                            </div>
+                            <div>
+                              <label className="label" htmlFor="env-edit-scope">
+                                Scope
+                              </label>
+                              <select
+                                id="env-edit-scope"
+                                className="select text-[12.5px]"
+                                value={editScope}
+                                onChange={(e) => setEditScope(e.target.value)}
+                                disabled={savingEdit}
+                              >
+                                {ENV_SCOPES.map((s) => (
+                                  <option key={s.value} value={s.value}>
+                                    {s.label}
+                                  </option>
+                                ))}
+                                {!ENV_SCOPES.some((s) => s.value === editScope) && <option value={editScope}>{scopeLabel(editScope)}</option>}
+                              </select>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button type="submit" disabled={savingEdit} className="btn btn-primary btn-sm">
+                              {savingEdit ? (
+                                <>
+                                  <Spinner /> Saving…
+                                </>
+                              ) : (
+                                "Save changes"
+                              )}
+                            </button>
+                            <button type="button" onClick={cancelEdit} disabled={savingEdit} className="btn btn-ghost btn-sm">
+                              Cancel
+                            </button>
+                            <span className="text-[12px] text-[#5d657a]">Saving redeploys the app.</span>
+                          </div>
+                        </form>
+                      </td>
+                    </tr>
+                  );
+                }
                 const shown = Boolean(revealed[env.key]);
                 return (
                   <tr key={env.key} className="table-row">
@@ -118,11 +296,26 @@ export function EnvManager({ appId, envs }: { appId: string; envs: { key: string
                         </span>
                       </button>
                     </td>
-                    <td className="px-3 py-2.5 text-[12px] text-[#5d657a]">{env.buildTime ? "Build + runtime" : "Runtime"}</td>
+                    <td className="px-3 py-2.5 text-[12px] text-[#5d657a]">{scopeLabel(scopeFromBuildTime(env.buildTime))}</td>
                     <td className="px-3 py-2.5 text-right">
-                      <button type="button" onClick={() => setConfirmKey(env.key)} className="btn btn-ghost btn-sm text-[#b91c1c]">
-                        Remove
-                      </button>
+                      <div className="flex flex-wrap justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(env)}
+                          disabled={busy || editKey !== null}
+                          className="btn btn-ghost btn-sm"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmKey(env.key)}
+                          disabled={busy || editKey !== null}
+                          className="btn btn-ghost btn-sm text-[#b91c1c]"
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -134,36 +327,39 @@ export function EnvManager({ appId, envs }: { appId: string; envs: { key: string
         <p className="text-[13.5px] text-[#5d657a]">No environment variables yet. Add your first one below.</p>
       )}
 
-      <form onSubmit={add} className="grid gap-3 border border-[#dfe2ea] bg-[#f8f9fb] p-4 sm:grid-cols-[1fr_1.3fr_auto]">
+      <form onSubmit={addDrafts} className="space-y-3 border border-[#dfe2ea] bg-[#f8f9fb] p-4">
         <div>
-          <label className="label" htmlFor="env-key">
-            Key
-          </label>
-          <input id="env-key" name="key" required className="input mono text-[13px]" placeholder="DATABASE_URL" autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+          <div className="text-[13px] font-semibold text-[#07080c]">Add variables</div>
+          <p className="mt-0.5 text-[12px] text-[#5d657a]">Add as many as you need, or paste a .env file. Saving redeploys the app once.</p>
         </div>
-        <div>
-          <label className="label" htmlFor="env-value">
-            Value
-          </label>
-          <input id="env-value" name="value" required type="password" className="input mono text-[13px]" placeholder="Value" autoComplete="off" />
-        </div>
-        <div className="flex flex-wrap items-end gap-3 sm:pb-0.5">
-          <label className="flex h-[41px] items-center gap-1.5 text-[12px] text-[#3f4760]" title="Also expose this variable during the build (npm run build).">
-            <input type="checkbox" name="buildTime" className="accent-[#ff6922]" /> Build-time
-          </label>
-          <button type="submit" disabled={pending} className="btn btn-primary btn-sm">
+        <EnvVarsEditor
+          rows={drafts}
+          onChange={setDrafts}
+          idPrefix={`env-add-${appId}`}
+          disabled={pending}
+          emptyText="No variables staged yet. Use Add variable or paste a .env file."
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="submit" disabled={pending || drafts.length === 0} className="btn btn-primary btn-sm">
             {pending ? (
               <>
                 <Spinner /> Saving…
               </>
+            ) : validDraftCount > 1 ? (
+              `Save ${validDraftCount} variables`
             ) : (
               "Save variable"
             )}
           </button>
+          {drafts.length > 0 && (
+            <button type="button" onClick={() => setDrafts([])} disabled={pending} className="btn btn-ghost btn-sm">
+              Clear
+            </button>
+          )}
         </div>
       </form>
       <p className="text-[12px] text-[#5d657a]">
-        Adding, changing or removing a variable redeploys the app automatically so changes take effect. Build-time variables are available during the build; runtime variables are only exposed while the app runs.
+        Adding, changing, renaming or removing a variable redeploys the app automatically so changes take effect. Runtime variables are exposed while the app runs; Build + runtime variables are also available during the build.
       </p>
 
       <ConfirmModal
