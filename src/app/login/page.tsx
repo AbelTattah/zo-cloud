@@ -2,16 +2,19 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/AuthForms";
 import { Logo } from "@/components/Logo";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, safeNextPath } from "@/lib/auth";
+import { anyPasskeysExist } from "@/lib/passkeys";
 import { getGithubOAuth } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string; reset?: string }> }) {
   const sp = await searchParams;
+  const next = safeNextPath(sp.next);
   const user = await getCurrentUser().catch(() => null);
-  if (user) redirect(sp.next && sp.next.startsWith("/") ? sp.next : "/dashboard");
+  if (user) redirect(next ?? "/dashboard");
   const gh = await getGithubOAuth().catch(() => null);
+  const passkeyEnabled = await anyPasskeysExist().catch(() => false);
   return (
     <div className="grid min-h-screen bg-white lg:grid-cols-[0.95fr_1.05fr]">
       <aside className="auth-side hidden flex-col justify-between p-10 lg:flex xl:p-14">
@@ -55,7 +58,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.025em] text-[#07080c]">Welcome back</h1>
           <p className="mt-2 text-[14px] text-[#5d657a]">Log in to manage your apps and billing.</p>
           <div className="card mt-7 p-6 sm:p-7">
-            <LoginForm githubConfigured={Boolean(gh)} error={sp.error ?? null} next={sp.next} />
+            <LoginForm
+              githubConfigured={Boolean(gh)}
+              passkeyEnabled={passkeyEnabled}
+              error={sp.error ?? null}
+              notice={sp.reset === "1" ? "Your password has been updated. Sign in with your new password." : null}
+              next={next ?? undefined}
+            />
           </div>
           <p className="mt-5 text-center text-[12.5px] text-[#5d657a]">
             <Link href="/" className="link">

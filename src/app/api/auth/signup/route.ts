@@ -3,6 +3,7 @@ import { createSession, hashPassword, isValidEmail, normalizeEmail } from "@/lib
 import { logAudit } from "@/lib/audit";
 import { one, query, withTransaction } from "@/lib/db";
 import { clientIp, isSameOrigin, jsonError, rateLimit, readJson } from "@/lib/http";
+import { notifyWelcome } from "@/lib/notify";
 import type { UserRow, WorkspaceRow } from "@/lib/types";
 import { createWorkspaceForUser, setActiveWorkspace } from "@/lib/workspaces";
 
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
   const name = (body.name ?? "").trim().slice(0, 80);
   if (!isValidEmail(email)) return jsonError("Enter a valid email address");
   if (password.length < 8) return jsonError("Password must be at least 8 characters");
+  if (password.length > 200) return jsonError("Password is too long");
 
   const existing = await one("SELECT 1 FROM users WHERE email = $1", [email]);
   if (existing) return jsonError("An account with that email already exists. Try logging in.", 409);
@@ -33,7 +35,7 @@ export async function POST(req: Request) {
       return userRes.rows[0];
     });
 
-    await createSession(result.id);
+    await createSession(result.id, { method: "password", ip: clientIp(req), userAgent: req.headers.get("user-agent") });
 
     // Invite acceptance takes priority over creating a personal workspace.
     const inviteToken = (body.invite ?? "").trim();
@@ -56,6 +58,7 @@ export async function POST(req: Request) {
           detail: { email: invite.email },
           ip: clientIp(req),
         });
+        await notifyWelcome(result);
         return NextResponse.json({ ok: true, redirect: "/dashboard" });
       }
     }
@@ -79,6 +82,7 @@ export async function POST(req: Request) {
       detail: { workspace: ws.name },
       ip: clientIp(req),
     });
+    await notifyWelcome(result);
     return NextResponse.json({ ok: true, redirect: "/dashboard" });
   } catch (err) {
     console.error("signup failed", err);

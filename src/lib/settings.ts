@@ -2,7 +2,7 @@ import "server-only";
 import { one, query } from "./db";
 import { decryptSecret, encryptSecret } from "./crypto";
 
-const SECRET_KEYS = new Set(["GITHUB_CLIENT_SECRET", "PAYSTACK_SECRET_KEY"]);
+const SECRET_KEYS = new Set(["GITHUB_CLIENT_SECRET", "PAYSTACK_SECRET_KEY", "SMTP_PASS"]);
 
 export async function getSetting(key: string): Promise<string | null> {
   const rows = await query<{ value: string | null }>("SELECT value FROM settings WHERE key = $1", [key]);

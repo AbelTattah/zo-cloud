@@ -7,6 +7,7 @@ import { Logo } from "@/components/Logo";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { appUrl, getSetting } from "@/lib/settings";
+import { smtpConfigured } from "@/lib/mail";
 import { fmtDateTime, fmtGhs } from "@/lib/ui";
 import type { PaymentRow } from "@/lib/types";
 
@@ -23,15 +24,22 @@ const KEYS = [
   "PAYSTACK_PLAN_TEAM_MONTHLY",
   "PAYSTACK_PLAN_TEAM_ANNUAL",
   "PAYSTACK_WEBHOOK_RELAY_URL",
+  "SMTP_HOST",
+  "SMTP_PORT",
+  "SMTP_SECURE",
+  "SMTP_USER",
+  "SMTP_PASS",
+  "SMTP_FROM",
   "TRIAL_REQUIRE_GITHUB",
   "APP_URL",
   "APP_BASE_DOMAIN",
 ];
-const SECRETS = new Set(["GITHUB_CLIENT_SECRET", "PAYSTACK_SECRET_KEY"]);
+const SECRETS = new Set(["GITHUB_CLIENT_SECRET", "PAYSTACK_SECRET_KEY", "SMTP_PASS"]);
 
 export default async function AdminPage() {
   await requireAdmin();
   const base = await appUrl();
+  const smtpReady = await smtpConfigured();
   const initial: Record<string, string | null> = {};
   for (const k of KEYS) {
     const v = await getSetting(k).catch(() => null);
@@ -87,7 +95,17 @@ export default async function AdminPage() {
         </section>
 
         <section className="card space-y-4">
-          <h2 className="font-display text-[18px] font-bold text-[#07080c]">Settings</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-[18px] font-bold text-[#07080c]">Settings</h2>
+            <span className={smtpReady ? "badge badge-green" : "badge badge-amber"}>
+              {smtpReady ? "Email delivery configured" : "Email delivery not configured"}
+            </span>
+          </div>
+          {!smtpReady && (
+            <div className="warn-box text-[13px]">
+              Login notifications, password-reset emails, billing receipts and support alerts need SMTP below. Add your mail host and mailbox credentials, save, then send a test email.
+            </div>
+          )}
           <AdminSettingsForm initial={initial} />
         </section>
 

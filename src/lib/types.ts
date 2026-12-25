@@ -4,10 +4,45 @@ export interface UserRow {
   name: string | null;
   password_hash: string | null;
   is_admin: boolean;
+  login_notifications: boolean;
   github_id: string | null;
   github_login: string | null;
   github_token: string | null;
   github_connected_at: string | null;
+  created_at: string;
+}
+
+export interface PasskeyRow {
+  id: string;
+  user_id: string;
+  public_key: string;
+  counter: string;
+  transports: string[] | null;
+  name: string;
+  aaguid: string | null;
+  device_type: string | null;
+  backed_up: boolean;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+export interface SessionRow {
+  id: string;
+  user_id: string;
+  ip: string | null;
+  user_agent: string | null;
+  method: string;
+  expires_at: string;
+  created_at: string;
+  last_seen_at: string | null;
+}
+
+export interface PasswordResetRow {
+  id: string;
+  user_id: string;
+  token_hash: string;
+  expires_at: string;
+  used_at: string | null;
   created_at: string;
 }
 

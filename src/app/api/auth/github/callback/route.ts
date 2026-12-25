@@ -6,6 +6,7 @@ import { encryptSecret } from "@/lib/crypto";
 import { one, query, withTransaction } from "@/lib/db";
 import { exchangeGithubCode, fetchGithubPrimaryEmail, fetchGithubUser } from "@/lib/github";
 import { clientIp } from "@/lib/http";
+import { notifyLogin, notifyWelcome } from "@/lib/notify";
 import { appUrl, getGithubOAuth } from "@/lib/settings";
 import type { UserRow } from "@/lib/types";
 import { createWorkspaceForUser, setActiveWorkspace } from "@/lib/workspaces";
@@ -59,7 +60,7 @@ export async function GET(req: Request) {
     }
 
     const email = normalizeEmail((await fetchGithubPrimaryEmail(token)) ?? ghUser.email ?? `${ghUser.login}@users.noreply.github.com`);
-    const user = await withTransaction(async (client) => {
+    const { user, isNew } = await withTransaction(async (client) => {
       let existing = (await client.query<UserRow>("SELECT * FROM users WHERE github_id = $1", [githubId])).rows[0];
       if (!existing) {
         existing = (await client.query<UserRow>("SELECT * FROM users WHERE email = $1", [email])).rows[0];
@@ -69,7 +70,7 @@ export async function GET(req: Request) {
           "UPDATE users SET github_id = $2, github_login = $3, github_token = $4, github_connected_at = now(), name = COALESCE(name, $5) WHERE id = $1 RETURNING *",
           [existing.id, githubId, ghUser.login, encryptedToken, ghUser.name],
         );
-        return res.rows[0];
+        return { user: res.rows[0], isNew: false };
       }
       const countRes = await client.query<{ n: string }>("SELECT count(*)::text AS n FROM users");
       const isFirst = Number(countRes.rows[0]?.n ?? 0) === 0;
@@ -80,7 +81,7 @@ export async function GET(req: Request) {
          VALUES ($1, $2, NULL, $3, $4, $5, $6, now()) RETURNING *`,
         [email, ghUser.name || ghUser.login, isAdmin, githubId, ghUser.login, encryptedToken],
       );
-      return res.rows[0];
+      return { user: res.rows[0], isNew: true };
     });
 
     const existingWs = await one<{ id: string }>("SELECT id FROM workspaces WHERE owner_id = $1 ORDER BY created_at ASC LIMIT 1", [user.id]);
@@ -90,7 +91,9 @@ export async function GET(req: Request) {
       const ws = await createWorkspaceForUser(user, ghUser.name ? `${ghUser.name}'s workspace` : undefined);
       await setActiveWorkspace(ws.id);
     }
-    await createSession(user.id);
+    const ip = clientIp(req);
+    const ua = req.headers.get("user-agent");
+    await createSession(user.id, { method: "github", ip, userAgent: ua });
     await logAudit({
       userId: user.id,
       actorEmail: user.email,
@@ -98,8 +101,10 @@ export async function GET(req: Request) {
       targetType: "user",
       targetId: user.id,
       detail: { method: "github", github: ghUser.login },
-      ip: clientIp(req),
+      ip,
     });
+    if (isNew) await notifyWelcome(user);
+    else await notifyLogin(user, { method: "github", ip, userAgent: ua });
     return NextResponse.redirect(`${base}/dashboard`);
   } catch (err) {
     console.error("github oauth failed", err);

@@ -243,3 +243,37 @@ ALTER TABLE apps ADD COLUMN IF NOT EXISTS repo_private boolean NOT NULL DEFAULT 
 ALTER TABLE apps ADD COLUMN IF NOT EXISTS coolify_private_key_uuid text;
 ALTER TABLE apps ADD COLUMN IF NOT EXISTS github_deploy_key_id bigint;
 ALTER TABLE apps ADD COLUMN IF NOT EXISTS github_deploy_key_user_id uuid REFERENCES users(id) ON DELETE SET NULL;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS login_notifications boolean NOT NULL DEFAULT true;
+
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS id uuid NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS ip text;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS user_agent text;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS method text NOT NULL DEFAULT 'password';
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS last_seen_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS sessions_id_idx ON sessions(id);
+
+CREATE TABLE IF NOT EXISTS passkeys (
+  id text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  public_key text NOT NULL,
+  counter bigint NOT NULL DEFAULT 0,
+  transports text[] NOT NULL DEFAULT '{}',
+  name text NOT NULL DEFAULT 'Passkey',
+  aaguid text,
+  device_type text,
+  backed_up boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_used_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS passkeys_user_idx ON passkeys(user_id);
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash text NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS password_reset_tokens_user_idx ON password_reset_tokens(user_id);

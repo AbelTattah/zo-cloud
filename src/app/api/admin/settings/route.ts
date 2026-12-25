@@ -15,12 +15,18 @@ const ALLOWED_KEYS = [
   "PAYSTACK_PLAN_TEAM_MONTHLY",
   "PAYSTACK_PLAN_TEAM_ANNUAL",
   "PAYSTACK_WEBHOOK_RELAY_URL",
+  "SMTP_HOST",
+  "SMTP_PORT",
+  "SMTP_SECURE",
+  "SMTP_USER",
+  "SMTP_PASS",
+  "SMTP_FROM",
   "TRIAL_REQUIRE_GITHUB",
   "APP_URL",
   "APP_BASE_DOMAIN",
 ];
 
-const SECRET_KEYS = new Set(["GITHUB_CLIENT_SECRET", "PAYSTACK_SECRET_KEY"]);
+const SECRET_KEYS = new Set(["GITHUB_CLIENT_SECRET", "PAYSTACK_SECRET_KEY", "SMTP_PASS"]);
 
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return jsonError("Bad origin", 403);
@@ -41,7 +47,14 @@ export async function POST(req: Request) {
     } else {
       value = raw === null || raw === undefined ? "" : String(raw).trim();
       if (value.length > 500) return jsonError(`${key} is too long`);
-      if (key === "TRIAL_REQUIRE_GITHUB") value = value === "false" ? "false" : "true";
+      if (/[\r\n\u0000]/.test(value)) return jsonError(`${key} contains invalid characters`);
+      if (key === "TRIAL_REQUIRE_GITHUB" || key === "SMTP_SECURE") value = value === "false" ? "false" : "true";
+      if (key === "SMTP_PORT" && value) {
+        const n = Number(value);
+        if (!Number.isInteger(n) || n < 1 || n > 65535) return jsonError("SMTP port must be a number between 1 and 65535");
+        value = String(n);
+      }
+      if (key === "SMTP_HOST" && value && !/^[a-z0-9.-]+$/i.test(value)) return jsonError("SMTP host must be a hostname like smtp.hostinger.com");
       if (key === "APP_URL" || key === "APP_BASE_DOMAIN" || key === "PAYSTACK_WEBHOOK_RELAY_URL") {
         if (value && !/^https?:\/\/[^\s]+$/i.test(value) && key !== "APP_BASE_DOMAIN") return jsonError(`${key} must start with https://`);
         if (key === "APP_BASE_DOMAIN" && value && !/^[a-z0-9.-]+$/i.test(value)) return jsonError("APP_BASE_DOMAIN must be a hostname like apps.tattahtech.com");
@@ -66,5 +79,5 @@ export async function GET() {
   if (!user?.is_admin) return jsonError("Admin only", 403);
   const out: Record<string, string | null> = {};
   for (const key of ALLOWED_KEYS) out[key] = SECRET_KEYS.has(key) ? ((await getSetting(key)) ? "•••• saved" : null) : await getSetting(key);
-  return NextResponse.json({ ok: true, settings: out, env: { appUrl: process.env.APP_URL ?? null, baseDomain: process.env.APP_BASE_DOMAIN ?? null, coolifyUrl: process.env.COOLIFY_API_URL ?? null, smtp: Boolean(process.env.SMTP_HOST) } });
+  return NextResponse.json({ ok: true, settings: out, env: { appUrl: process.env.APP_URL ?? null, baseDomain: process.env.APP_BASE_DOMAIN ?? null, coolifyUrl: process.env.COOLIFY_API_URL ?? null } });
 }

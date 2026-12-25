@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { startAuthentication } from "@simplewebauthn/browser";
 import { Spinner } from "@/components/Spinner";
 
 function GithubButton({ configured, label }: { configured: boolean; label: string }) {
@@ -23,10 +24,33 @@ function GithubButton({ configured, label }: { configured: boolean; label: strin
   );
 }
 
-export function LoginForm({ githubConfigured, error, next }: { githubConfigured: boolean; error?: string | null; next?: string }) {
+function PasskeyIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" aria-hidden="true">
+      <circle cx="8" cy="15" r="4" />
+      <path d="m11 12 8-8m-4 4 2 2m-5 2 1.5 1.5" />
+    </svg>
+  );
+}
+
+export function LoginForm({
+  githubConfigured,
+  passkeyEnabled,
+  error,
+  notice,
+  next,
+}: {
+  githubConfigured: boolean;
+  passkeyEnabled?: boolean;
+  error?: string | null;
+  notice?: string | null;
+  next?: string;
+}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [pkPending, setPkPending] = useState(false);
   const [err, setErr] = useState<string | null>(error ?? null);
+  const [email, setEmail] = useState("");
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -53,6 +77,55 @@ export function LoginForm({ githubConfigured, error, next }: { githubConfigured:
     }
   }
 
+  async function loginWithPasskey() {
+    setPkPending(true);
+    setErr(null);
+    try {
+      const optRes = await fetch("/api/auth/passkey/login/options", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() || undefined }),
+      });
+      const optData = (await optRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        options?: Parameters<typeof startAuthentication>[0]["optionsJSON"];
+      };
+      if (!optRes.ok || !optData.options) {
+        setErr(optData.error || "Could not start passkey sign-in. Try again.");
+        setPkPending(false);
+        return;
+      }
+      let assertion: Awaited<ReturnType<typeof startAuthentication>>;
+      try {
+        assertion = await startAuthentication({ optionsJSON: optData.options });
+      } catch (e) {
+        const name = e instanceof Error ? e.name : "";
+        if (name === "NotAllowedError" || name === "AbortError") setErr("Passkey sign-in was cancelled or timed out.");
+        else if (name === "NotSupportedError") setErr("This browser doesn't support passkeys. Use your email and password instead.");
+        else setErr("Passkey sign-in didn't work. Try your password instead.");
+        setPkPending(false);
+        return;
+      }
+      const verRes = await fetch("/api/auth/passkey/login/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ response: assertion }),
+      });
+      const verData = (await verRes.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
+      if (!verRes.ok) {
+        setErr(verData.error || "Passkey sign-in failed. Try your password instead.");
+        setPkPending(false);
+        return;
+      }
+      router.replace(next || verData.redirect || "/dashboard");
+      router.refresh();
+    } catch {
+      setErr("Network error. Check your connection and try again.");
+      setPkPending(false);
+    }
+  }
+
   const errorText: Record<string, string> = {
     github_not_configured: "GitHub login isn't configured yet. Use email and password.",
     github_cancelled: "GitHub sign-in was cancelled.",
@@ -62,6 +135,7 @@ export function LoginForm({ githubConfigured, error, next }: { githubConfigured:
 
   return (
     <div className="space-y-4">
+      {notice && <div className="ok-box text-[13px]" role="status">{notice}</div>}
       {err && <div className="error-box" role="alert">{errorText[err] || err}</div>}
       <GithubButton configured={githubConfigured} label="Continue with GitHub" />
       <div className="flex items-center gap-3 py-1">
@@ -72,16 +146,54 @@ export function LoginForm({ githubConfigured, error, next }: { githubConfigured:
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label className="label" htmlFor="login-email">Email</label>
-          <input id="login-email" name="email" type="email" required autoComplete="email" className="input" placeholder="you@example.com" />
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            className="input"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </div>
         <div>
-          <label className="label" htmlFor="login-password">Password</label>
-          <input id="login-password" name="password" type="password" required autoComplete="current-password" className="input" placeholder="Your password" />
+          <div className="flex items-center justify-between gap-2">
+            <label className="label" htmlFor="login-password">Password</label>
+            <Link href="/forgot-password" className="link text-[12.5px]">
+              Forgot password?
+            </Link>
+          </div>
+          <input id="login-password" name="password" type="password" required maxLength={200} autoComplete="current-password" className="input" placeholder="Your password" />
         </div>
-        <button type="submit" disabled={pending} className="btn btn-primary w-full btn-lg">
+        <button type="submit" disabled={pending || pkPending} className="btn btn-primary w-full btn-lg">
           {pending ? (<><Spinner /> Signing in…</>) : "Log in"}
         </button>
       </form>
+      {passkeyEnabled && (
+        <>
+          <div className="flex items-center gap-3 py-1">
+            <div className="h-px flex-1 bg-[#dfe2ea]" />
+            <span className="text-[11.5px] uppercase tracking-wider text-[#5d657a]">or</span>
+            <div className="h-px flex-1 bg-[#dfe2ea]" />
+          </div>
+          <button type="button" onClick={loginWithPasskey} disabled={pending || pkPending} className="btn w-full">
+            {pkPending ? (
+              <>
+                <Spinner /> Waiting for your passkey…
+              </>
+            ) : (
+              <>
+                <PasskeyIcon /> Sign in with a passkey
+              </>
+            )}
+          </button>
+          <p className="text-center text-[12px] text-[#5d657a]">
+            Use Face ID, Touch ID, Windows Hello or a security key. Enter your email above first if this device has passkeys for more than one account.
+          </p>
+        </>
+      )}
       <p className="text-center text-[13px] text-[#5d657a]">
         New to Tattah Cloud?{" "}
         <Link href="/signup" className="link">
@@ -159,7 +271,8 @@ export function SignupForm({ githubConfigured, referral, invite, email }: { gith
         </div>
         <div>
           <label className="label" htmlFor="su-password">Password</label>
-          <input id="su-password" name="password" type="password" required minLength={8} autoComplete="new-password" className="input" placeholder="At least 8 characters" />
+          <input id="su-password" name="password" type="password" required minLength={8} maxLength={200} autoComplete="new-password" className="input" placeholder="At least 8 characters" />
+          <p className="mt-1.5 text-[12px] text-[#5d657a]">Use at least 8 characters. You can add a passkey after signing in.</p>
         </div>
         {referral ? <input type="hidden" name="referral" value={referral} /> : null}
         {referral ? <div className="ok-box text-[12.5px]">You were referred by a friend. After your first payment they get GHS 50 credit.</div> : null}
