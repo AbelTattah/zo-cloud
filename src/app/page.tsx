@@ -125,9 +125,9 @@ export default async function LandingPage() {
         <div className="container-x relative z-10 pt-12 pb-4 lg:pt-16 lg:pb-8">
           <div className="max-w-2xl">
             <h1 className="text-[40px] leading-[1.06] sm:text-[54px]">
-              Deploy your apps from Ghana.
+              Deploy your app
               <br />
-              <span className="text-[#ff7a3d]">Pay in cedis.</span>
+              <span className="text-[#ff7a3d]">from Dev to Prod.</span>
             </h1>
             <p className="lead">
               Tattah Cloud builds and hosts your web apps, databases and domains. Connect a GitHub repository, choose a plan, and manage everything from one
@@ -147,7 +147,7 @@ export default async function LandingPage() {
         <span className="hero-bar" aria-hidden="true" />
       </section>
 
-      <div className="strip-wrap">
+      <section aria-label="Why Tattah Cloud" className="py-14 sm:py-16">
         <div className="container-x">
           <div className="strip">
             {strip.map((s) => (
@@ -158,7 +158,7 @@ export default async function LandingPage() {
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
       <section id="features" className="container-x scroll-mt-24 py-24">
         <div className="max-w-2xl">

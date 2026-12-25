@@ -432,7 +432,7 @@ a {
   background-size: cover;
   background-repeat: no-repeat;
   color: #fff;
-  padding-bottom: 6rem;
+  padding-bottom: 4rem;
   isolation: isolate;
 }
 .hero-b h1 {
@@ -480,11 +480,6 @@ a {
   clip-path: polygon(0 0, 100% 0, 97% 100%, 0 100%);
 }
 
-.strip-wrap {
-  position: relative;
-  z-index: 5;
-  margin-top: -4.25rem;
-}
 .strip {
   display: grid;
   grid-template-columns: 1fr;
