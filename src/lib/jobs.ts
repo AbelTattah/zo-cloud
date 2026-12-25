@@ -7,6 +7,7 @@ import {
   deletePrivateKey,
   getDatabase,
   getDeployment,
+  isNodeFramework,
   setEnv,
   startApplication,
   startDatabase,
@@ -70,6 +71,7 @@ async function handleProvisionApp(payload: Record<string, unknown>): Promise<voi
         repoUrl,
         branch: app.branch,
         buildPack: app.build_pack,
+        framework: app.framework,
         port: app.port,
         domains,
         privateKeyUuid: app.coolify_private_key_uuid ?? undefined,
@@ -91,6 +93,9 @@ async function handleProvisionApp(payload: Record<string, unknown>): Promise<voi
       const envs = await query<{ key: string; value: string; is_build: boolean }>("SELECT key, value, is_build FROM app_envs WHERE app_id = $1", [app.id]);
       for (const env of envs) {
         await setEnv(coolifyAppUuid, env.key, env.value, env.is_build);
+      }
+      if (app.build_pack === "nixpacks" && isNodeFramework(app.framework) && !envs.some((env) => env.key === "NIXPACKS_NODE_VERSION")) {
+        await setEnv(coolifyAppUuid, "NIXPACKS_NODE_VERSION", "24", true);
       }
     }
     const { enqueue } = await import("./queue");

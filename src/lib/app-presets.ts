@@ -35,7 +35,7 @@ export const APP_PRESETS: AppPreset[] = [
     label: "Next.js",
     blurb: "SSR, SSG, API routes and the App or Pages Router.",
     group: "sites",
-    buildPack: "nixpacks",
+    buildPack: "railpack",
     port: 3000,
   },
   {
@@ -252,7 +252,7 @@ export function parseAppConfig(input: {
 
   const defaultPort = buildPack === "static" ? 80 : preset.port;
   const rawPort = input.port;
-  const port = rawPort === undefined || rawPort === null || rawPort === "" ? defaultPort : Number(rawPort);
+  const port = buildPack === "static" ? 80 : rawPort === undefined || rawPort === null || rawPort === "" ? defaultPort : Number(rawPort);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     return { ok: false, error: "Port must be a number between 1 and 65535" };
   }
@@ -286,8 +286,8 @@ export function parseAppConfig(input: {
       dockerfileLocation: buildPack === "dockerfile" ? dockerfile.value : null,
       installCommand: cleanCommand(input.installCommand),
       buildCommand: cleanCommand(input.buildCommand),
-      startCommand: cleanCommand(input.startCommand),
-      healthCheckPath,
+      startCommand: buildPack === "static" ? null : cleanCommand(input.startCommand),
+      healthCheckPath: buildPack === "static" ? null : healthCheckPath,
     },
   };
 }

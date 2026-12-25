@@ -60,24 +60,73 @@ export async function deleteProject(uuid: string): Promise<void> {
   await cApi(`/projects/${uuid}`, { method: "DELETE" });
 }
 
+export interface CoolifyBuildPlan {
+  buildPack: string;
+  isStatic: boolean;
+  isSpa: boolean;
+  publishDirectory: string | null;
+}
+
+const NODE_FRAMEWORKS = new Set(["nextjs", "vite", "astro", "gatsby", "node"]);
+
+const NIXPACKS_NODE_INSTALL = "npm ci || npm install";
+
+export function isNodeFramework(framework: string | null | undefined): boolean {
+  return Boolean(framework && NODE_FRAMEWORKS.has(framework));
+}
+
+export function coolifyBuildPlan(input: {
+  buildPack: string;
+  framework?: string | null;
+  publishDirectory?: string | null;
+  isSpa?: boolean;
+}): CoolifyBuildPlan {
+  if (input.buildPack === "static") {
+    const publish = (input.publishDirectory ?? "").trim();
+    const raw = input.framework === "html" || !publish || publish === "." || publish === "./" || publish === "/";
+    if (raw) {
+      return { buildPack: "static", isStatic: false, isSpa: Boolean(input.isSpa), publishDirectory: null };
+    }
+    return {
+      buildPack: "railpack",
+      isStatic: true,
+      isSpa: Boolean(input.isSpa),
+      publishDirectory: coolifyDirectory(publish),
+    };
+  }
+  return { buildPack: input.buildPack, isStatic: false, isSpa: false, publishDirectory: null };
+}
+
+export function effectiveInstallCommand(input: {
+  buildPack: string;
+  framework?: string | null;
+  installCommand?: string | null;
+}): string | null {
+  const explicit = (input.installCommand ?? "").trim();
+  if (explicit) return explicit;
+  if (input.buildPack === "nixpacks" && isNodeFramework(input.framework)) return NIXPACKS_NODE_INSTALL;
+  return null;
+}
+
 export interface CreateAppInput {
   projectUuid: string;
   name: string;
   repoUrl: string;
   branch: string;
   buildPack: string;
+  framework?: string | null;
   port: number;
   domains: string[];
   limitsMemory?: string;
   limitsCpus?: string;
   baseDirectory?: string;
-  publishDirectory?: string;
+  publishDirectory?: string | null;
   isSpa?: boolean;
-  installCommand?: string;
-  buildCommand?: string;
-  startCommand?: string;
-  dockerfileLocation?: string;
-  healthCheckPath?: string;
+  installCommand?: string | null;
+  buildCommand?: string | null;
+  startCommand?: string | null;
+  dockerfileLocation?: string | null;
+  healthCheckPath?: string | null;
   privateKeyUuid?: string;
 }
 
@@ -113,6 +162,9 @@ export function coolifyHealthPath(path: string): string {
 
 export async function createApplication(input: CreateAppInput): Promise<string> {
   const cfg = await coolifyConfig();
+  const plan = coolifyBuildPlan(input);
+  const isStaticSite = input.buildPack === "static";
+  const installCommand = effectiveInstallCommand(input);
   const body: Record<string, unknown> = {
     project_uuid: input.projectUuid,
     environment_name: "production",
@@ -120,32 +172,33 @@ export async function createApplication(input: CreateAppInput): Promise<string> 
     destination_uuid: cfg.destinationUuid,
     git_repository: input.repoUrl,
     git_branch: input.branch || "main",
-    build_pack: input.buildPack,
+    build_pack: plan.buildPack,
     name: input.name,
     domains: input.domains.join(","),
-    ports_exposes: String(input.port || 3000),
+    ports_exposes: String(isStaticSite ? 80 : input.port || 3000),
     autogenerate_domain: false,
     instant_deploy: false,
     is_auto_deploy_enabled: false,
     is_preview_deployments_enabled: false,
+    is_static: plan.isStatic,
+    is_spa: plan.isSpa,
   };
   if (input.limitsMemory) body.limits_memory = input.limitsMemory;
   if (input.limitsCpus) body.limits_cpus = input.limitsCpus;
   if (input.baseDirectory) body.base_directory = coolifyDirectory(input.baseDirectory);
-  if (input.publishDirectory) body.publish_directory = coolifyDirectory(input.publishDirectory);
-  if (input.installCommand) body.install_command = input.installCommand;
+  if (plan.publishDirectory) body.publish_directory = plan.publishDirectory;
+  if (installCommand) body.install_command = installCommand;
   if (input.buildCommand) body.build_command = input.buildCommand;
-  if (input.startCommand) body.start_command = input.startCommand;
+  if (!isStaticSite && input.startCommand) body.start_command = input.startCommand;
   if (input.dockerfileLocation) body.dockerfile_location = coolifyFilePath(input.dockerfileLocation);
-  if (input.healthCheckPath) {
+  if (isStaticSite) {
+    body.health_check_enabled = true;
+    body.health_check_path = "/";
+  } else if (input.healthCheckPath) {
     body.health_check_enabled = true;
     body.health_check_path = coolifyHealthPath(input.healthCheckPath);
   } else {
     body.health_check_enabled = false;
-  }
-  if (input.buildPack === "static") {
-    body.is_static = true;
-    body.is_spa = Boolean(input.isSpa);
   }
   if (input.privateKeyUuid) {
     body.private_key_uuid = input.privateKeyUuid;

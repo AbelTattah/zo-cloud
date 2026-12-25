@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
 import { parseAppConfig } from "@/lib/app-presets";
 import { logAudit } from "@/lib/audit";
-import { coolifyDirectory, coolifyFilePath, updateApplication } from "@/lib/coolify";
+import { coolifyBuildPlan, coolifyDirectory, coolifyFilePath, effectiveInstallCommand, isNodeFramework, setEnv, updateApplication } from "@/lib/coolify";
 import { query } from "@/lib/db";
 import { clientIp, isSameOrigin, jsonError, readJson } from "@/lib/http";
 import { enqueue } from "@/lib/queue";
@@ -50,24 +50,40 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
   const isStatic = cfg.buildPack === "static";
   const isDocker = cfg.buildPack === "dockerfile";
+  const plan = coolifyBuildPlan({
+    buildPack: cfg.buildPack,
+    framework: cfg.framework,
+    publishDirectory: cfg.publishDirectory,
+    isSpa: cfg.isSpa,
+  });
+  const installCommand = effectiveInstallCommand({
+    buildPack: cfg.buildPack,
+    framework: cfg.framework,
+    installCommand: cfg.installCommand,
+  });
 
   if (app.coolify_app_uuid) {
     try {
       const patch: Record<string, unknown> = {
-        build_pack: cfg.buildPack,
-        is_static: isStatic,
-        is_spa: isStatic && cfg.isSpa,
+        build_pack: plan.buildPack,
+        is_static: plan.isStatic,
+        is_spa: plan.isSpa,
         ports_exposes: String(cfg.port),
         base_directory: coolifyDirectory(cfg.rootDirectory),
-        publish_directory: isStatic ? coolifyDirectory(cfg.publishDirectory) : null,
+        publish_directory: plan.publishDirectory,
         dockerfile_location: isDocker ? coolifyFilePath(cfg.dockerfileLocation) : null,
-        install_command: cfg.installCommand,
+        install_command: installCommand,
         build_command: cfg.buildCommand,
         start_command: cfg.startCommand,
-        health_check_enabled: Boolean(cfg.healthCheckPath),
+        health_check_enabled: isStatic ? true : Boolean(cfg.healthCheckPath),
       };
-      if (cfg.healthCheckPath) patch.health_check_path = cfg.healthCheckPath;
+      if (isStatic) patch.health_check_path = "/";
+      else if (cfg.healthCheckPath) patch.health_check_path = cfg.healthCheckPath;
       await updateApplication(app.coolify_app_uuid, patch);
+      if (cfg.buildPack === "nixpacks" && isNodeFramework(cfg.framework)) {
+        const nodeVersion = await query("SELECT 1 FROM app_envs WHERE app_id = $1 AND key = 'NIXPACKS_NODE_VERSION'", [app.id]);
+        if (nodeVersion.length === 0) await setEnv(app.coolify_app_uuid, "NIXPACKS_NODE_VERSION", "24", true).catch(() => undefined);
+      }
     } catch (err) {
       return jsonError(`The hosting provider rejected these settings: ${err instanceof Error ? err.message : "unknown error"}`, 502);
     }

@@ -18,7 +18,7 @@ export function DeployConfigFields({
   function changeBuildPack(next: BuildPack) {
     const patch: Partial<DeployConfig> = { buildPack: next };
     if (next === "static") {
-      if (!config.port || config.port === "3000") patch.port = "80";
+      patch.port = "80";
       if (!config.publishDirectory) patch.publishDirectory = "dist";
     } else if (next === "dockerfile") {
       if (!config.port || config.port === "80") patch.port = "3000";
@@ -56,7 +56,8 @@ export function DeployConfigFields({
             id={`${idPrefix}-port`}
             className="input"
             inputMode="numeric"
-            value={config.port}
+            value={isStatic ? "80" : config.port}
+            disabled={isStatic}
             onChange={(e) => onChange({ port: e.target.value.replace(/[^0-9]/g, "").slice(0, 5) })}
             placeholder={isStatic ? "80" : "3000"}
           />
