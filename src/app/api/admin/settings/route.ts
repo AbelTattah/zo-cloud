@@ -35,6 +35,8 @@ export async function POST(req: Request) {
   if (!user.is_admin) return jsonError("Admin only", 403);
   const body = await readJson<Record<string, unknown>>(req);
   if (!body) return jsonError("Invalid request");
+  const unknown = Object.keys(body).find((k) => !ALLOWED_KEYS.includes(k));
+  if (unknown) return jsonError(`Unknown setting: ${unknown}`);
   const changedKeys: string[] = [];
   for (const key of ALLOWED_KEYS) {
     if (!(key in body)) continue;

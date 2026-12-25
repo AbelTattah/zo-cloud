@@ -11,7 +11,7 @@ export function jsonOk(data: Record<string, unknown> = {}) {
 
 export function isSameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
-  if (!origin) return true;
+  if (!origin) return req.headers.get("sec-fetch-site") === "same-origin";
   try {
     const o = new URL(origin);
     const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
