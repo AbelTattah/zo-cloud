@@ -9,8 +9,10 @@ import { DomainManager } from "@/components/DomainManager";
 import { EnvManager } from "@/components/EnvManager";
 import { type DeployConfig, presetLabel } from "@/lib/app-presets";
 import { requireUser } from "@/lib/auth";
+import { githubWebhookUrl } from "@/lib/autodeploy";
 import { getAppLogs, getDeployment } from "@/lib/coolify";
 import { query } from "@/lib/db";
+import { githubRepoFullName } from "@/lib/github";
 import { appBaseDomain } from "@/lib/settings";
 import { BUSY_STATUSES, statusBadge } from "@/lib/ui";
 import { getActiveWorkspace, getAppForWorkspace, planFor } from "@/lib/workspaces";
@@ -29,6 +31,9 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
   const canManage = role === "owner" || role === "admin";
   const plan = planFor(workspace);
   const baseDomain = await appBaseDomain();
+  const webhookUrl = await githubWebhookUrl();
+  const repoFullName = githubRepoFullName(app.repo_url);
+  const repoSettingsUrl = repoFullName ? `https://github.com/${repoFullName}/settings/hooks` : null;
   const envs = await query<{ key: string; value: string; is_build: boolean }>("SELECT key, value, is_build FROM app_envs WHERE app_id = $1 ORDER BY key ASC", [app.id]);
   const busy = BUSY_STATUSES.has(app.status);
 
@@ -105,6 +110,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
         <p className="mt-1 text-[13px] text-[#5d657a]">
           {app.framework ? `${presetLabel(app.framework)} · ` : ""}
           {app.repo_url.replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\.git$/, "")} · branch {app.branch} · {app.build_pack} · port {app.port}
+          · auto-deploy {app.auto_deploy ? "on" : "off"}
           {app.repo_private && " · private repo (deploy key)"}
         </p>
       </div>
@@ -145,6 +151,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
         <div className="card card-tight">
           <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Deployment</div>
           <div className="mt-1 text-[13px] font-semibold text-[#07080c]">{app.last_deployment_status || "—"}</div>
+          <div className="mt-1 text-[12px] text-[#5d657a]">Auto-deploy {app.auto_deploy ? `on · pushes to ${app.branch}` : "off"}</div>
           <div className="mt-1 text-[12px] text-[#5d657a]">Updated {new Date(app.updated_at).toLocaleString()}</div>
         </div>
       </div>
@@ -153,11 +160,20 @@ export default async function AppDetailPage({ params }: { params: Promise<{ id: 
         <div>
           <h3 className="font-display text-[17px] font-bold text-[#07080c]">Deployment settings</h3>
           <p className="mt-1 text-[13px] text-[#5d657a]">
-            App type, build method, port, directories, commands and health check. Saving applies the change and redeploys the app.
+            App type, build method, port, directories, commands, health check and auto-deploy. Saving build changes redeploys the app.
           </p>
         </div>
         {canManage ? (
-          <DeploySettingsForm appId={app.id} initial={initialConfig} />
+          <DeploySettingsForm
+            appId={app.id}
+            initial={initialConfig}
+            branch={app.branch}
+            initialAutoDeploy={app.auto_deploy}
+            webhookUrl={webhookUrl}
+            webhookSecret={app.webhook_secret}
+            webhookInstalled={Boolean(app.github_webhook_id)}
+            repoSettingsUrl={repoSettingsUrl}
+          />
         ) : (
           <p className="text-[13px] text-[#5d657a]">Only owners and admins can edit deployment settings.</p>
         )}

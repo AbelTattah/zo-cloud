@@ -18,7 +18,10 @@ const SCHEMA_QUERY = `
     EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='apps' AND column_name='repo_private') AS apps_repo_private,
     EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='apps' AND column_name='coolify_private_key_uuid') AS apps_coolify_private_key_uuid,
     EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='apps' AND column_name='github_deploy_key_id') AS apps_github_deploy_key_id,
-    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='apps' AND column_name='github_deploy_key_user_id') AS apps_github_deploy_key_user_id
+    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='apps' AND column_name='github_deploy_key_user_id') AS apps_github_deploy_key_user_id,
+    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='apps' AND column_name='auto_deploy') AS apps_auto_deploy,
+    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='apps' AND column_name='webhook_secret') AS apps_webhook_secret,
+    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='apps' AND column_name='github_webhook_id') AS apps_github_webhook_id
 `;
 
 const SCHEMA_LABELS: Record<string, string> = {
@@ -31,6 +34,9 @@ const SCHEMA_LABELS: Record<string, string> = {
   apps_coolify_private_key_uuid: "apps.coolify_private_key_uuid",
   apps_github_deploy_key_id: "apps.github_deploy_key_id",
   apps_github_deploy_key_user_id: "apps.github_deploy_key_user_id",
+  apps_auto_deploy: "apps.auto_deploy",
+  apps_webhook_secret: "apps.webhook_secret",
+  apps_github_webhook_id: "apps.github_webhook_id",
 };
 
 const PLAN_KEYS = [

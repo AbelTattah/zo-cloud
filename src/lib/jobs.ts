@@ -79,6 +79,7 @@ async function handleProvisionApp(payload: Record<string, unknown>): Promise<voi
         name: `${app.subdomain}`,
         repoUrl,
         branch: app.branch,
+        autoDeploy: app.auto_deploy,
         buildPack: app.build_pack,
         framework: app.framework,
         port: app.port,

@@ -2,18 +2,57 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { CopyField } from "@/components/CopyField";
 import { DeployConfigFields } from "@/components/DeployConfigFields";
 import { Spinner } from "@/components/Spinner";
 import { APP_PRESETS, configFromPreset, isConfigCustomized, PRESET_GROUPS, type DeployConfig } from "@/lib/app-presets";
 
-export function DeploySettingsForm({ appId, initial }: { appId: string; initial: DeployConfig }) {
+function payloadFor(c: DeployConfig) {
+  const isStatic = c.buildPack === "static";
+  return {
+    framework: c.framework,
+    buildPack: c.buildPack,
+    port: c.port.trim() ? Number(c.port) : undefined,
+    rootDirectory: c.rootDirectory.trim(),
+    publishDirectory: isStatic ? c.publishDirectory.trim() : "",
+    isSpa: isStatic && c.isSpa,
+    dockerfileLocation: c.buildPack === "dockerfile" ? c.dockerfileLocation.trim() : "",
+    installCommand: c.installCommand.trim(),
+    buildCommand: c.buildCommand.trim(),
+    startCommand: isStatic ? "" : c.startCommand.trim(),
+    healthCheckPath: isStatic ? "" : c.healthCheckPath.trim(),
+  };
+}
+
+export function DeploySettingsForm({
+  appId,
+  initial,
+  branch,
+  initialAutoDeploy,
+  webhookUrl,
+  webhookSecret,
+  webhookInstalled,
+  repoSettingsUrl,
+}: {
+  appId: string;
+  initial: DeployConfig;
+  branch: string;
+  initialAutoDeploy: boolean;
+  webhookUrl: string;
+  webhookSecret: string | null;
+  webhookInstalled: boolean;
+  repoSettingsUrl: string | null;
+}) {
   const router = useRouter();
   const [config, setConfig] = useState<DeployConfig>(initial);
+  const [autoDeploy, setAutoDeploy] = useState(initialAutoDeploy);
   const [pending, setPending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  const isStatic = config.buildPack === "static";
+  const deployChanged = JSON.stringify(payloadFor(config)) !== JSON.stringify(payloadFor(initial));
+  const autoDeployChanged = autoDeploy !== initialAutoDeploy;
+  const dirty = deployChanged || autoDeployChanged;
 
   function patchConfig(patch: Partial<DeployConfig>) {
     setMsg(null);
@@ -34,19 +73,7 @@ export function DeploySettingsForm({ appId, initial }: { appId: string; initial:
       const res = await fetch(`/api/apps/${appId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          framework: config.framework,
-          buildPack: config.buildPack,
-          port: config.port.trim() ? Number(config.port) : undefined,
-          rootDirectory: config.rootDirectory.trim(),
-          publishDirectory: isStatic ? config.publishDirectory.trim() : "",
-          isSpa: isStatic && config.isSpa,
-          dockerfileLocation: config.buildPack === "dockerfile" ? config.dockerfileLocation.trim() : "",
-          installCommand: config.installCommand.trim(),
-          buildCommand: config.buildCommand.trim(),
-          startCommand: isStatic ? "" : config.startCommand.trim(),
-          healthCheckPath: isStatic ? "" : config.healthCheckPath.trim(),
-        }),
+        body: JSON.stringify({ ...payloadFor(config), autoDeploy }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; note?: string };
       if (!res.ok) {
@@ -95,18 +122,70 @@ export function DeploySettingsForm({ appId, initial }: { appId: string; initial:
 
       <DeployConfigFields config={config} onChange={patchConfig} idPrefix="deploy" />
 
+      <div className="border border-[#dfe2ea] bg-[#f8f9fb] p-3.5">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 accent-[#ff6922]"
+            checked={autoDeploy}
+            onChange={(e) => {
+              setMsg(null);
+              setAutoDeploy(e.target.checked);
+            }}
+          />
+          <span>
+            <span className="block text-[13px] font-semibold text-[#07080c]">Auto-deploy on push</span>
+            <span className="mt-0.5 block text-[12px] leading-relaxed text-[#5d657a]">
+              Deploy automatically whenever commits are pushed to <span className="mono">{branch}</span>. Works with GitHub repositories.
+            </span>
+          </span>
+        </label>
+        {autoDeploy &&
+          (webhookInstalled ? (
+            <div className="ok-box mt-3 text-[12.5px]">
+              Auto-deploy webhook is active on your GitHub repository — pushes to <span className="mono">{branch}</span> deploy automatically.
+            </div>
+          ) : (
+            <div className="mt-3 space-y-2.5 border-t border-[#dfe2ea] pt-3">
+              <p className="text-[12px] leading-relaxed text-[#3f4760]">
+                Add this webhook in your GitHub repository (<strong>Settings → Webhooks → Add webhook</strong>) so pushes can trigger a deploy. Content type{" "}
+                <span className="mono">application/json</span>, event: <strong>Just the push event</strong>.
+              </p>
+              <CopyField label="Payload URL" value={webhookUrl} />
+              {webhookSecret ? (
+                <CopyField label="Secret" value={webhookSecret} />
+              ) : (
+                <p className="text-[12px] text-[#5d657a]">Save to generate the webhook URL and secret.</p>
+              )}
+              {repoSettingsUrl && (
+                <a href={repoSettingsUrl} target="_blank" rel="noreferrer" className="link text-[12.5px] font-semibold">
+                  Open GitHub webhook settings ↗
+                </a>
+              )}
+            </div>
+          ))}
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="btn btn-primary">
+        <button type="submit" disabled={pending || !dirty} className="btn btn-primary">
           {pending ? (
             <>
               <Spinner /> Saving…
             </>
-          ) : (
+          ) : deployChanged ? (
             "Save & redeploy"
+          ) : autoDeployChanged ? (
+            "Save auto-deploy"
+          ) : (
+            "Save changes"
           )}
         </button>
         <span className="text-[12px] text-[#5d657a]">
-          {isConfigCustomized(config) ? "Custom settings — " : ""}Saving applies these settings and starts a new deployment.
+          {!dirty
+            ? "No changes to save."
+            : deployChanged
+              ? `${isConfigCustomized(config) ? "Custom settings — " : ""}Saving applies these settings and starts a new deployment.`
+              : "Auto-deploy changes apply immediately without redeploying."}
         </span>
       </div>
     </form>

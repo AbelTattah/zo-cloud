@@ -113,6 +113,7 @@ export interface CreateAppInput {
   name: string;
   repoUrl: string;
   branch: string;
+  autoDeploy?: boolean;
   buildPack: string;
   framework?: string | null;
   port: number;
@@ -178,7 +179,7 @@ export async function createApplication(input: CreateAppInput): Promise<string> 
     ports_exposes: String(isStaticSite ? 80 : input.port || 3000),
     autogenerate_domain: false,
     instant_deploy: false,
-    is_auto_deploy_enabled: false,
+    is_auto_deploy_enabled: Boolean(input.autoDeploy),
     is_preview_deployments_enabled: false,
     is_static: plan.isStatic,
     is_spa: plan.isSpa,

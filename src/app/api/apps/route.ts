@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { canManage, getApiContext } from "@/lib/api-auth";
 import { parseAppConfig } from "@/lib/app-presets";
 import { logAudit } from "@/lib/audit";
+import { installAutoDeployWebhook, newWebhookSecret } from "@/lib/autodeploy";
 import { createPrivateKey, deletePrivateKey } from "@/lib/coolify";
 import { decryptSecret } from "@/lib/crypto";
 import { query, withTransaction } from "@/lib/db";
@@ -64,9 +65,12 @@ export async function POST(req: Request) {
     buildCommand?: string;
     startCommand?: string;
     healthCheckPath?: string;
+    autoDeploy?: boolean;
     envs?: Array<{ key?: string; value?: string; isBuild?: boolean }>;
   }>(req);
   if (!body) return jsonError("Invalid request");
+  if (body.autoDeploy !== undefined && typeof body.autoDeploy !== "boolean") return jsonError("autoDeploy must be true or false");
+  const autoDeploy = body.autoDeploy === true;
 
   const name = (body.name ?? "").trim().slice(0, 60);
   if (name.length < 1) return jsonError("Give your app a name");
@@ -169,10 +173,11 @@ export async function POST(req: Request) {
   }
 
   try {
+    const webhookSecret = autoDeploy ? newWebhookSecret() : null;
     const app = await withTransaction(async (client) => {
       const res = await client.query<AppRow>(
-        `INSERT INTO apps (workspace_id, name, subdomain, repo_url, branch, build_pack, port, root_directory, install_command, build_command, start_command, repo_private, coolify_private_key_uuid, github_deploy_key_id, github_deploy_key_user_id, framework, publish_directory, is_spa, dockerfile_location, health_check_path)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING *`,
+        `INSERT INTO apps (workspace_id, name, subdomain, repo_url, branch, build_pack, port, root_directory, install_command, build_command, start_command, repo_private, coolify_private_key_uuid, github_deploy_key_id, github_deploy_key_user_id, framework, publish_directory, is_spa, dockerfile_location, health_check_path, auto_deploy, webhook_secret)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) RETURNING *`,
         [
           workspace.id,
           name,
@@ -194,6 +199,8 @@ export async function POST(req: Request) {
           config.isSpa,
           config.dockerfileLocation,
           config.healthCheckPath,
+          autoDeploy,
+          webhookSecret,
         ],
       );
       const created = res.rows[0];
@@ -207,6 +214,12 @@ export async function POST(req: Request) {
       }
       return created;
     });
+    if (autoDeploy && webhookSecret) {
+      const hook = await installAutoDeployWebhook({ repoUrl, token: githubToken, secret: webhookSecret });
+      if (hook.installed && hook.id) {
+        await query("UPDATE apps SET github_webhook_id = $2, updated_at = now() WHERE id = $1", [app.id, hook.id]);
+      }
+    }
     await enqueue("provision_app", { appId: app.id });
     await logAudit({
       workspaceId: workspace.id,
@@ -215,7 +228,7 @@ export async function POST(req: Request) {
       action: "app.create",
       targetType: "app",
       targetId: app.id,
-      detail: { name, repoUrl, branch, framework: config.framework, buildPack: config.buildPack, port: config.port, envCount: envs.length, private: repoIsPrivate },
+      detail: { name, repoUrl, branch, framework: config.framework, buildPack: config.buildPack, port: config.port, envCount: envs.length, private: repoIsPrivate, autoDeploy },
       ip: clientIp(req),
     });
     return NextResponse.json({ ok: true, appId: app.id, redirect: `/dashboard/apps/${app.id}` });

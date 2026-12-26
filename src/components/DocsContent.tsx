@@ -232,7 +232,8 @@ export const DOC_PAGES: Record<string, DocPageContent> = {
             <strong>Custom domains</strong> — attach your own domain on Starter and above. Add a DNS record, then add the domain in the app; HTTPS is issued automatically.
           </LI>
           <LI>
-            <strong>Redeploys</strong> — click <strong>Redeploy</strong> any time after pushing new commits to your branch.
+            <strong>Redeploys</strong> — click <strong>Redeploy</strong> any time after pushing new commits to your branch, or turn on <strong>Auto-deploy on push</strong> in
+            Deployment settings so every push deploys automatically.
           </LI>
         </UL>
 
@@ -410,6 +411,14 @@ Build command: (leave blank — detected)`}</Pre>
           that stop responding. Leave it blank if your app has no health endpoint — roots that require authentication or return redirects are not good health paths.
         </P>
 
+        <H2>Auto-deploy on push</H2>
+        <P>
+          Turn on <strong>Auto-deploy on push</strong> in <strong>Deployment settings</strong> to deploy automatically whenever commits are pushed to the app&apos;s branch.
+          For GitHub repositories, Tattah Cloud adds the webhook to your repository when your GitHub account is connected with admin access. If it can&apos;t add it
+          automatically, copy the payload URL and secret shown on the app page into your repository&apos;s webhook settings (content type{" "}
+          <Code>application/json</Code>, push events), then save.
+        </P>
+
         <H2>Changing settings later</H2>
         <P>
           Open your app from the dashboard and go to <strong>Deployment settings</strong>. Change the app type or any field, then click <strong>Save &amp; redeploy</strong>.
@@ -417,7 +426,7 @@ Build command: (leave blank — detected)`}</Pre>
         </P>
         <Note>
           The repository URL and branch are fixed when an app is created. To deploy a different repository or branch, create a new app. To deploy the latest commits from
-          your current branch, just click <strong>Redeploy</strong>.
+          your current branch, click <strong>Redeploy</strong> — or turn on <strong>Auto-deploy on push</strong> above.
         </Note>
       </>
     ),

@@ -50,6 +50,7 @@ export function NewAppForm({ repos, baseDomain }: { repos: RepoOption[]; baseDom
   const [manualBranch, setManualBranch] = useState("main");
   const [name, setName] = useState("");
   const [config, setConfig] = useState<DeployConfig>(() => defaultDeployConfig());
+  const [autoDeploy, setAutoDeploy] = useState(false);
   const [envRows, setEnvRows] = useState<EnvRow[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [detecting, setDetecting] = useState(false);
@@ -172,6 +173,7 @@ export function NewAppForm({ repos, baseDomain }: { repos: RepoOption[]; baseDom
   }
 
   const isStatic = config.buildPack === "static";
+  const branchPreview = mode === "repo" ? branch.trim() || repo?.defaultBranch || "main" : manualBranch.trim() || "main";
   const preset = PRESET_MAP.get(config.framework);
   const packLabel = BUILD_PACKS.find((b) => b.value === config.buildPack)?.label ?? config.buildPack;
   const previewSlug = (name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "your-app") + "-xxxx";
@@ -229,6 +231,7 @@ export function NewAppForm({ repos, baseDomain }: { repos: RepoOption[]; baseDom
       buildCommand: config.buildCommand.trim() || undefined,
       startCommand: isStatic ? undefined : config.startCommand.trim() || undefined,
       healthCheckPath: isStatic ? undefined : config.healthCheckPath.trim() || undefined,
+      autoDeploy,
       envs: envs.length ? envs : undefined,
     };
 
@@ -431,6 +434,21 @@ export function NewAppForm({ repos, baseDomain }: { repos: RepoOption[]; baseDom
         </p>
         <EnvVarsEditor rows={envRows} onChange={setEnvRows} idPrefix="new-app-env" />
       </div>
+
+      <label className="flex cursor-pointer items-start gap-3 border border-[#dfe2ea] bg-[#f8f9fb] p-3.5">
+        <input
+          type="checkbox"
+          className="mt-0.5 h-4 w-4 accent-[#ff6922]"
+          checked={autoDeploy}
+          onChange={(e) => setAutoDeploy(e.target.checked)}
+        />
+        <span>
+          <span className="block text-[13px] font-semibold text-[#07080c]">Auto-deploy on push</span>
+          <span className="mt-0.5 block text-[12px] leading-relaxed text-[#5d657a]">
+            Every push to <span className="mono">{branchPreview}</span> triggers a new deployment. We&apos;ll try to add the GitHub webhook automatically; you can also set it up on the app page after creation.
+          </span>
+        </span>
+      </label>
 
       <div>
         <button

@@ -83,6 +83,9 @@ CREATE TABLE IF NOT EXISTS apps (
   repo_url text NOT NULL,
   repo_private boolean NOT NULL DEFAULT false,
   branch text NOT NULL DEFAULT 'main',
+  auto_deploy boolean NOT NULL DEFAULT false,
+  webhook_secret text,
+  github_webhook_id bigint,
   build_pack text NOT NULL DEFAULT 'nixpacks',
   port integer NOT NULL DEFAULT 3000,
   root_directory text,
@@ -248,6 +251,9 @@ ALTER TABLE apps ADD COLUMN IF NOT EXISTS publish_directory text;
 ALTER TABLE apps ADD COLUMN IF NOT EXISTS is_spa boolean NOT NULL DEFAULT false;
 ALTER TABLE apps ADD COLUMN IF NOT EXISTS dockerfile_location text;
 ALTER TABLE apps ADD COLUMN IF NOT EXISTS health_check_path text;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS auto_deploy boolean NOT NULL DEFAULT false;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS webhook_secret text;
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS github_webhook_id bigint;
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS login_notifications boolean NOT NULL DEFAULT true;
 

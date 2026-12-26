@@ -84,6 +84,9 @@ export interface AppRow {
   repo_url: string;
   repo_private: boolean;
   branch: string;
+  auto_deploy: boolean;
+  webhook_secret: string | null;
+  github_webhook_id: string | null;
   build_pack: "nixpacks" | "railpack" | "static" | "dockerfile" | "dockercompose";
   framework: string | null;
   port: number;

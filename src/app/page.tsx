@@ -56,7 +56,7 @@ const features = [
 ];
 
 const strip = [
-  { title: "Deploy from GitHub", body: "Connect a repo, pick a branch and deploy. Builds and deploys run automatically." },
+  { title: "Deploy from GitHub", body: "Connect a repo, pick a branch and deploy. Turn on auto-deploy and every push ships." },
   { title: "Pay in cedis", body: "Card subscriptions or a MoMo monthly link, billed through Paystack." },
   { title: "Managed infrastructure", body: "Containers, Traefik routing, Let's Encrypt HTTPS and PostgreSQL." },
   { title: "Support from Accra", body: "Call 024 825 2770 or email us. We reply within one business day." },

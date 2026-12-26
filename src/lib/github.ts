@@ -128,6 +128,51 @@ export async function removeGithubDeployKey(token: string, fullName: string, key
   if (!res.ok && res.status !== 404) throw new GithubApiError(`GitHub deploy key removal failed (${res.status})`, res.status);
 }
 
+async function githubHookError(res: Response, fallback: string): Promise<GithubApiError> {
+  let detail = "";
+  try {
+    const d = (await res.json()) as { message?: string; errors?: Array<{ message?: string; code?: string }> };
+    detail = d.errors?.map((e) => e.message || e.code).filter(Boolean).join(", ") || d.message || "";
+  } catch {
+    detail = "";
+  }
+  return new GithubApiError(detail || `${fallback} (${res.status})`, res.status);
+}
+
+export async function ensureGithubWebhook(token: string, fullName: string, url: string, secret: string): Promise<{ id: number }> {
+  const headers = { ...ghHeaders(token), "Content-Type": "application/json" };
+  const listRes = await fetch(`https://api.github.com/repos/${fullName}/hooks?per_page=100`, {
+    headers,
+    signal: AbortSignal.timeout(20_000),
+    cache: "no-store",
+  });
+  if (!listRes.ok) throw await githubHookError(listRes, "GitHub webhook list failed");
+  const hooks = (await listRes.json()) as Array<{ id: number; config?: { url?: string } }>;
+  const existing = hooks.find((h) => h.config?.url === url);
+  const config = { url, content_type: "json", secret, insecure_ssl: "0" };
+  if (existing) {
+    const res = await fetch(`https://api.github.com/repos/${fullName}/hooks/${existing.id}`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ active: true, events: ["push"], config }),
+      signal: AbortSignal.timeout(20_000),
+      cache: "no-store",
+    });
+    if (!res.ok) throw await githubHookError(res, "GitHub webhook update failed");
+    return { id: existing.id };
+  }
+  const res = await fetch(`https://api.github.com/repos/${fullName}/hooks`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ name: "web", active: true, events: ["push"], config }),
+    signal: AbortSignal.timeout(20_000),
+    cache: "no-store",
+  });
+  if (!res.ok) throw await githubHookError(res, "GitHub webhook creation failed");
+  const data = (await res.json()) as { id: number };
+  return { id: data.id };
+}
+
 export interface GithubEntry {
   name: string;
   path: string;
