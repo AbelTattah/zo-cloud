@@ -57,18 +57,19 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
   const isStatic = cfg.buildPack === "static";
   const isDocker = cfg.buildPack === "dockerfile";
+  const same = (a: string | null, b: string | null) => (a ?? "") === (b ?? "");
   const settingsChanged =
     cfg.framework !== (app.framework ?? "other") ||
     cfg.buildPack !== app.build_pack ||
     cfg.port !== app.port ||
-    cfg.rootDirectory !== (app.root_directory ?? "") ||
-    cfg.publishDirectory !== (app.publish_directory ?? "") ||
+    !same(cfg.rootDirectory, app.root_directory) ||
+    !same(cfg.publishDirectory, app.publish_directory) ||
     cfg.isSpa !== app.is_spa ||
-    cfg.dockerfileLocation !== (app.dockerfile_location ?? "") ||
-    cfg.installCommand !== (app.install_command ?? "") ||
-    cfg.buildCommand !== (app.build_command ?? "") ||
-    cfg.startCommand !== (app.start_command ?? "") ||
-    cfg.healthCheckPath !== (app.health_check_path ?? "");
+    !same(cfg.dockerfileLocation, app.dockerfile_location) ||
+    !same(cfg.installCommand, app.install_command) ||
+    !same(cfg.buildCommand, app.build_command) ||
+    !same(cfg.startCommand, app.start_command) ||
+    !same(cfg.healthCheckPath, app.health_check_path);
   const plan = coolifyBuildPlan({
     buildPack: cfg.buildPack,
     framework: cfg.framework,
