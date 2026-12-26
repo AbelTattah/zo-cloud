@@ -65,7 +65,13 @@ export default async function AdminTicketPage({ params }: { params: Promise<{ id
           </div>
           <div className="subcard p-3">
             <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5d657a]">Requester</div>
-            <div className="mt-1 truncate font-medium text-[#07080c]">{ticket.requester_name || "—"}</div>
+            {ticket.user_id ? (
+              <Link href={`/admin/users/${ticket.user_id}`} className="mt-1 block truncate font-medium text-[#07080c] underline-offset-2 hover:text-[#c2410c] hover:underline">
+                {ticket.requester_name || ticket.requester_email || "View user"}
+              </Link>
+            ) : (
+              <div className="mt-1 truncate font-medium text-[#07080c]">{ticket.requester_name || "—"}</div>
+            )}
             <div className="truncate text-[12px] text-[#5d657a]">{ticket.requester_email || "—"}</div>
           </div>
           <div className="subcard p-3">

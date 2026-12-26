@@ -49,10 +49,13 @@ export default async function AdminPage() {
   }
 
   const [workspaces, payments, jobs, guard] = await Promise.all([
-    query<{ id: string; name: string; slug: string; subscription_status: string; plan_code: string; created_at: string; apps: string }>(
-      `SELECT w.id, w.name, w.slug, w.subscription_status, w.plan_code, w.created_at,
+    query<{ id: string; name: string; slug: string; subscription_status: string; plan_code: string; created_at: string; apps: string; owner_id: string; owner_email: string | null; owner_name: string | null }>(
+      `SELECT w.id, w.name, w.slug, w.subscription_status, w.plan_code, w.created_at, w.owner_id,
+              u.email AS owner_email, u.name AS owner_name,
               (SELECT count(*)::text FROM apps a WHERE a.workspace_id = w.id AND a.status <> 'deleted') AS apps
-         FROM workspaces w ORDER BY w.created_at DESC LIMIT 15`,
+         FROM workspaces w
+         LEFT JOIN users u ON u.id = w.owner_id
+        ORDER BY w.created_at DESC LIMIT 15`,
     ),
     query<PaymentRow>("SELECT * FROM payments ORDER BY created_at DESC LIMIT 10"),
     query<{ kind: string; status: string; attempts: number; last_error: string | null; created_at: string }>(
@@ -125,12 +128,16 @@ export default async function AdminPage() {
         </section>
 
         <section className="card space-y-3">
-          <h2 className="font-display text-[18px] font-bold text-[#07080c]">Workspaces</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-[18px] font-bold text-[#07080c]">Workspaces</h2>
+            <Link href="/admin/users" className="link text-[12.5px]">All users →</Link>
+          </div>
           <div className="overflow-x-auto border border-[#dfe2ea]">
             <table className="w-full text-left text-[13px]">
               <thead className="table-head">
                 <tr>
                   <th className="px-3 py-2.5 font-semibold">Workspace</th>
+                  <th className="px-3 py-2.5 font-semibold">Owner</th>
                   <th className="px-3 py-2.5 font-semibold">Plan</th>
                   <th className="px-3 py-2.5 font-semibold">Status</th>
                   <th className="px-3 py-2.5 font-semibold">Apps</th>
@@ -144,6 +151,12 @@ export default async function AdminPage() {
                       <div className="font-semibold text-[#07080c]">{w.name}</div>
                       <div className="mono text-[11.5px] text-[#5d657a]">{w.slug}</div>
                     </td>
+                    <td className="max-w-[220px] px-3 py-2.5">
+                      <Link href={`/admin/users/${w.owner_id}`} className="block truncate font-medium text-[#07080c] underline-offset-2 hover:text-[#c2410c] hover:underline">
+                        {w.owner_name || w.owner_email || "View user"}
+                      </Link>
+                      {w.owner_email && <div className="truncate text-[11.5px] text-[#5d657a]">{w.owner_email}</div>}
+                    </td>
                     <td className="px-3 py-2.5 text-[#5d657a]">{w.plan_code}</td>
                     <td className="px-3 py-2.5">
                       <span className={w.subscription_status === "active" ? "badge badge-green" : w.subscription_status === "trialing" ? "badge badge-orange" : w.subscription_status === "past_due" || w.subscription_status === "suspended" ? "badge badge-red" : "badge"}>{w.subscription_status}</span>
@@ -154,7 +167,7 @@ export default async function AdminPage() {
                 ))}
                 {workspaces.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-3 py-4 text-[#5d657a]">No workspaces yet.</td>
+                    <td colSpan={6} className="px-3 py-4 text-[#5d657a]">No workspaces yet.</td>
                   </tr>
                 )}
               </tbody>

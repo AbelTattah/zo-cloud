@@ -95,7 +95,13 @@ export default async function AdminSupportPage({ searchParams }: { searchParams:
                     </td>
                     <td className="px-3 py-2.5 text-[#5d657a]">{t.workspace_name}</td>
                     <td className="px-3 py-2.5 text-[#5d657a]">
-                      <div className="text-[#0c1530]">{t.requester_name || "—"}</div>
+                      {t.user_id ? (
+                        <Link href={`/admin/users/${t.user_id}`} className="block text-[#0c1530] underline-offset-2 hover:text-[#c2410c] hover:underline">
+                          {t.requester_name || t.requester_email || "View user"}
+                        </Link>
+                      ) : (
+                        <div className="text-[#0c1530]">{t.requester_name || "—"}</div>
+                      )}
                       <div className="text-[12px]">{t.requester_email || "—"}</div>
                     </td>
                     <td className="px-3 py-2.5"><span className={priorityBadge(t.priority)}>{priorityLabel(t.priority)}</span></td>
